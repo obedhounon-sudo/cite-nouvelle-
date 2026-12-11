@@ -112,7 +112,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
         <input id="accountPassword" type="password" autocomplete="current-password" placeholder="8 caractères minimum" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--ui);color:var(--text);font:inherit">
         <small id="accountMessage" style="display:block;color:var(--muted);margin-top:8px;min-height:16px">Profil local : les données restent dans le navigateur de cet appareil.</small>
       </div>
-      <div class="btns"><button class="btn" id="accountLogin">Connexion</button><button class="btn alt" id="accountRegister">Créer un compte</button></div>
+      <div class="btns"><button type="button" class="btn" id="accountLogin">Connexion</button><button type="button" class="btn alt" id="accountRegister">Créer un compte</button></div>
     </div>
   </div>
   <header>
@@ -1507,10 +1507,24 @@ const PROFILE_KEY='cite-nouvelle-profiles-v1';
 function readProfiles(){try{const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch(_){return {}}}
 function accountKey(name){return 'cite-nouvelle-v1:'+name.toLowerCase()}
 async function passwordDigest(password,salt){
-  if(!crypto.subtle)throw new Error('Sécurité du navigateur indisponible. Ouvre le jeu depuis GitHub Pages ou un navigateur sécurisé.');
-  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},material,256);
-  return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+  if(window.crypto&&crypto.subtle){
+    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},material,256);
+    return 'pbkdf2:'+Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  // Repli de compatibilité pour certains anciens WebView Android.
+  // Les profils restent locaux à l'appareil et ne constituent pas un compte en ligne.
+  let h1=0x811c9dc5,h2=0x9e3779b9;
+  const input=Array.from(salt).join(',')+'|'+password;
+  for(let round=0;round<12000;round++){
+    const text=input+'|'+round;
+    for(let i=0;i<text.length;i++){
+      const c=text.charCodeAt(i);
+      h1=Math.imul(h1^c,0x01000193)>>>0;
+      h2=Math.imul(h2^(c+round),0x85ebca6b)>>>0;
+    }
+  }
+  return 'local-fallback:'+h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0');
 }
 function accountMessage(msg,bad=false){const el=$('#accountMessage');el.textContent=msg;el.style.color=bad?'var(--bad)':'var(--muted)'}
 async function authenticate(create){
