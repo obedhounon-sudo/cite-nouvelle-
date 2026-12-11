@@ -1,0 +1,12 @@
+{
+  "appId": "com.citenouvelle.jeu",
+  "appName": "Cité Nouvelle",
+  "webDir": "www",
+  "backgroundColor": "#13232a",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
