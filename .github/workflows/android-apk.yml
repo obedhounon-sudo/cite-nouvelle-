@@ -42,7 +42,7 @@ jobs:
           npx cap add android
           npm install --no-save sharp
           node scripts/generate-icons.cjs
-          node -e "require('sharp')('assets/icon.svg').resize(1024,1024).png().toFile('assets/icon.png')"
+          node -e "const sharp=require('sharp'); Promise.all([sharp('assets/icon.svg').resize(1024,1024).png().toFile('assets/icon.png'), sharp('assets/banner-1024x500.svg').resize(1024,500).png().toFile('assets/banner-1024x500.png')]).catch(e=>{console.error(e);process.exit(1)})"
 
       - name: Save downloadable PNG icon
         env:
@@ -50,9 +50,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/icon.png
+          git add assets/icon.png assets/banner-1024x500.png
           if ! git diff --cached --quiet; then
-            git commit -m "Add PNG version of app icon"
+            git commit -m "Add PNG app icon and 1024x500 promotional banner"
             git push
           fi
 
