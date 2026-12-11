@@ -1471,10 +1471,14 @@ async function authenticate(create){
     }
     activeAccount=key;KEY=accountKey(key);
     const legacy=localStorage.getItem('cite-nouvelle-v1');
-    const had=load();
-    if(!had&&!localStorage.getItem(KEY)&&legacy){
-      try{const old=JSON.parse(legacy);if(validSave(old)){applySave(old)}}catch(_){}
-    }else if(!had){generate();$('#help').hidden=false}
+    let had=load();
+    if(!had){
+      let migrated=false;
+      if(!localStorage.getItem(KEY)&&legacy){
+        try{const old=JSON.parse(legacy);if(validSave(old)){applySave(old);migrated=true}}catch(_){}
+      }
+      if(!migrated){generate();$('#help').hidden=false}
+    }
     analyze();center();hud();gameReady=true;
     $('#activeAccountLabel').textContent=profiles[key].name;
     $('#accountGate').hidden=true;$('#accountPassword').value='';
