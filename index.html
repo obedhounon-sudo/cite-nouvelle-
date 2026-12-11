@@ -1343,6 +1343,18 @@ $('#mCur').onchange=e=>{curSym=e.target.value;try{localStorage.setItem('cite-dev
 $('#mSound').textContent='Son : '+(soundOn?'activé':'désactivé');
 $('#mSound').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('cite-son',soundOn?'1':'0')}catch(_){}$('#mSound').textContent='Son : '+(soundOn?'activé':'désactivé');if(soundOn)sfx('ok')};
 $('#mHelp').onclick=()=>{$('#menuModal').hidden=true;$('#help').hidden=false};
+function districtStats(){
+  const names=['Nord-ouest','Nord-est','Sud-ouest','Sud-est'];
+  const d=names.map(name=>({name,pop:0,jobs:0,zones:0,parks:0,roads:0,happy:0,weight:0}));
+  for(let i=0;i<NN;i++){
+    const x=i%N,y=(i/N)|0,k=(y>=N/2?2:0)+(x>=N/2?1:0),t=tile[i],q=d[k];
+    if(t===RZ){const p=POP[lvl[i]];q.pop+=p;q.zones++;q.happy+=mood[i]*Math.max(1,p);q.weight+=Math.max(1,p)}
+    else if(t===CZ||t===IZ){q.jobs+=(t===CZ?JC:JI)[lvl[i]];q.zones++}
+    else if(t===PARK||t===TREE)q.parks++;
+    else if(t===ROAD)q.roads++;
+  }
+  return d;
+}
 function openReport(){
   analyze();
   const trees=cnt[TREE],parks=cnt[PARK],zones=cnt[RZ]+cnt[CZ]+cnt[IZ];
@@ -1352,6 +1364,8 @@ function openReport(){
   const coverage=zones?Math.round(100*connected/zones):0;
   const power=zones?Math.round(100*energized/zones):0;
   const net=S.inc-S.exp;
+  const districts=districtStats();
+  const districtHtml=districts.map(d=>'<tr><td>'+d.name+'</td><td>'+fmt(d.pop)+'</td><td>'+fmt(d.jobs)+'</td><td>'+(d.weight?Math.round(d.happy/d.weight):'—')+(d.weight?' %':'')+'</td><td>'+d.zones+'</td></tr>').join('');
   $('#reportSubtitle').textContent=(S.cityName||'Ma ville')+' · '+MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12));
   $('#reportContent').innerHTML=
     '<b>Population :</b> '+fmt(S.pop)+' habitants<br>'+
@@ -1370,7 +1384,8 @@ function openReport(){
     '<b>Dette municipale :</b> '+mny(S.debt||0)+' · intérêts : '+mny(Math.ceil((S.debt||0)*.02))+'/mois<br>'+
     '<b>Résilience :</b> '+(S.crisisUntil>S.month?'Ville en rétablissement':'Situation normale')+'<br>'+
     '<b>Solde mensuel :</b> <span style="color:'+(net>=0?'var(--good)':'var(--bad)')+'">'+(net>=0?'+':'')+mny(net)+'</span><br>'+
-    '<b>Dernier événement :</b> '+(S.lastEvent||'Aucun');
+    '<b>Dernier événement :</b> '+(S.lastEvent||'Aucun')+
+    '<hr><h3>Tableau des quartiers</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>Quartier</th><th>Habitants</th><th>Emplois</th><th>Bonheur</th><th>Zones</th></tr></thead><tbody>'+districtHtml+'</tbody></table></div>';
   $('#menuModal').hidden=true;$('#reportModal').hidden=false;
 }
 $('#mReport').onclick=openReport;
