@@ -36,3 +36,10 @@ Le projet est actuellement contenu dans `index.html` et utilise HTML, CSS, JavaS
 - Depuis le menu du jeu, **Exporter ma sauvegarde** télécharge un fichier JSON que tu peux conserver ou transférer.
 - **Importer une sauvegarde** restaure une partie exportée sur un autre navigateur ou appareil.
 - Les sauvegardes JSON versionnées restent compatibles avec le format local précédent.
+
+## Gestion avancée de la ville
+- Donne un nom personnalisé à ta ville depuis le menu.
+- Consulte le rapport municipal : population, emplois, bâtiments, accès aux routes, alimentation électrique, services publics et bilan mensuel.
+- Des événements aléatoires apparaissent au fil des mois (festival, marché régional, aide écologique, entretien et salon de l'emploi) et influencent le budget.
+- Les anciennes sauvegardes sont conservées et complétées automatiquement avec les nouvelles données de ville.
+- Le menu propose l'export et l'import de sauvegardes JSON pour transférer une partie.
