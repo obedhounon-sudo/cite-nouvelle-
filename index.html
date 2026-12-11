@@ -104,13 +104,15 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
   <div class="modal" id="accountGate">
     <div class="card">
       <h2>Cité Nouvelle</h2>
-      <p id="accountIntro">Connecte-toi à ton profil local pour retrouver ta ville sur cet appareil.</p>
+      <p id="accountIntro">Crée un compte ou connecte-toi pour sauvegarder ta ville en ligne et la retrouver sur tes appareils.</p>
       <div class="servicePanel">
-        <label for="accountName" style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">Identifiant</label>
+        <label for="accountName" style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">Identifiant (3 à 18 caractères)</label>
         <input id="accountName" autocomplete="username" maxlength="18" autocapitalize="none" spellcheck="false" placeholder="Ex. maire_2027" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--ui);color:var(--text);font:inherit;margin-bottom:10px">
+        <label for="accountEmail" style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">Adresse e-mail</label>
+        <input id="accountEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.com" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--ui);color:var(--text);font:inherit;margin-bottom:10px">
         <label for="accountPassword" style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">Mot de passe</label>
         <input id="accountPassword" type="password" autocomplete="current-password" placeholder="8 caractères minimum" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--ui);color:var(--text);font:inherit">
-        <small id="accountMessage" style="display:block;color:var(--muted);margin-top:8px;min-height:16px">Profil local : les données restent dans le navigateur de cet appareil.</small>
+        <small id="accountMessage" style="display:block;color:var(--muted);margin-top:8px;min-height:16px">Connexion sécurisée et sauvegarde cloud.</small>
       </div>
       <div class="btns"><button type="button" class="btn" id="accountLogin">Connexion</button><button type="button" class="btn alt" id="accountRegister">Créer un compte</button></div>
     </div>
@@ -246,6 +248,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
   <nav id="tools"></nav>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -1502,90 +1505,93 @@ $('#cNo').onclick=()=>{$('#confirmNew').hidden=true};
 $('#cYes').onclick=()=>{$('#confirmNew').hidden=true;generate();cars.length=0;analyze();center();info=-1;$('#info').hidden=true;hud();save();toast('Nouveau terrain prêt.')};
 $('#helpOk').onclick=()=>{$('#help').hidden=true};
 
-/* Profils locaux : mots de passe dérivés avec PBKDF2, sauvegardes isolées par profil. */
-const PROFILE_KEY='cite-nouvelle-profiles-v1';
-function readProfiles(){try{const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch(_){return {}}}
+/* ---------- Comptes Supabase et sauvegardes cloud ---------- */
+const SUPABASE_URL='https://lspyggjdspnsuvljrrav.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T-JWHP6lyjyUtYNxhrOO9A_qxUCRES-';
+const supabaseClient=window.supabase&&window.supabase.createClient
+  ?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
+  :null;
+let authUser=null,cloudSaveTimer=null,cloudSaveBusy=false;
 function accountKey(name){return 'cite-nouvelle-v1:'+name.toLowerCase()}
-async function passwordDigest(password,salt){
-  if(window.crypto&&crypto.subtle){
-    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},material,256);
-    return 'pbkdf2:'+Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
-  }
-  // Repli de compatibilité pour certains anciens WebView Android.
-  // Les profils restent locaux à l'appareil et ne constituent pas un compte en ligne.
-  let h1=0x811c9dc5,h2=0x9e3779b9;
-  const input=Array.from(salt).join(',')+'|'+password;
-  for(let round=0;round<12000;round++){
-    const text=input+'|'+round;
-    for(let i=0;i<text.length;i++){
-      const c=text.charCodeAt(i);
-      h1=Math.imul(h1^c,0x01000193)>>>0;
-      h2=Math.imul(h2^(c+round),0x85ebca6b)>>>0;
-    }
-  }
-  return 'local-fallback:'+h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0');
-}
 function accountMessage(msg,bad=false){const el=$('#accountMessage');el.textContent=msg;el.style.color=bad?'var(--bad)':'var(--muted)'}
-function makeAccountSalt(){
-  const salt=new Uint8Array(16);
-  try{
-    if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
-      window.crypto.getRandomValues(salt);return salt;
-    }
-  }catch(_){}
-  for(let i=0;i<salt.length;i++)salt[i]=Math.floor(Math.random()*256);
-  return salt;
+function currentSaveData(){
+  return {version:2,tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S};
+}
+async function pushCloudSave(data){
+  if(!supabaseClient||!authUser)return;
+  const {error}=await supabaseClient.from('city_saves').upsert(
+    {user_id:authUser.id,save_data:data},{onConflict:'user_id'}
+  );
+  if(error)throw error;
+}
+async function restoreCloudSave(){
+  if(!supabaseClient||!authUser)return false;
+  const {data,error}=await supabaseClient.from('city_saves').select('save_data')
+    .eq('user_id',authUser.id).maybeSingle();
+  if(error)throw error;
+  if(data&&validSave(data.save_data)){
+    applySave(data.save_data);
+    try{localStorage.setItem(KEY,JSON.stringify(data.save_data))}catch(_){}
+    return true;
+  }
+  const local=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return null}})();
+  if(validSave(local))await pushCloudSave(local);
+  return false;
+}
+async function saveCloudSoon(){
+  if(!supabaseClient||!authUser)return;
+  if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
+  cloudSaveTimer=setTimeout(async()=>{
+    if(cloudSaveBusy)return;
+    cloudSaveBusy=true;
+    try{await pushCloudSave(currentSaveData())}
+    catch(e){console.warn('Sauvegarde cloud:',e);accountMessage('Sauvegarde locale faite ; synchronisation en attente.',true)}
+    finally{cloudSaveBusy=false}
+  },1200);
 }
 async function authenticate(create){
-  const name=$('#accountName').value.trim(),password=$('#accountPassword').value;
+  const name=$('#accountName').value.trim(),email=$('#accountEmail').value.trim(),password=$('#accountPassword').value;
   if(!/^[a-zA-Z0-9_]{3,18}$/.test(name)){accountMessage('Identifiant : 3 à 18 lettres, chiffres ou _ .',true);return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accountMessage('Entre une adresse e-mail valide.',true);return}
   if(password.length<8){accountMessage('Choisis un mot de passe de 8 caractères minimum.',true);return}
-  const profiles=readProfiles(),key=name.toLowerCase();
+  if(!supabaseClient){accountMessage('Service de connexion indisponible. Vérifie ta connexion Internet.',true);return}
   const loginButton=$('#accountLogin'),registerButton=$('#accountRegister');
   loginButton.disabled=true;registerButton.disabled=true;
-  accountMessage(create?'Création du profil…':'Vérification du profil…');
-  let profileSaved=false;
+  accountMessage(create?'Création du compte en ligne…':'Connexion au compte…');
   try{
+    let result;
     if(create){
-      if(profiles[key]){accountMessage('Cet identifiant existe déjà sur cet appareil. Utilise Connexion.',true);return}
-      const salt=makeAccountSalt(),hash=await passwordDigest(password,salt);
-      profiles[key]={name,salt:Array.from(salt),hash,createdAt:new Date().toISOString()};
-      localStorage.setItem(PROFILE_KEY,JSON.stringify(profiles));
-      profileSaved=true;
-    }else{
-      const profile=profiles[key];
-      if(!profile){accountMessage('Profil introuvable sur cet appareil. Crée d’abord ce profil.',true);return}
-      const hash=await passwordDigest(password,new Uint8Array(profile.salt));
-      if(hash!==profile.hash){accountMessage('Identifiant ou mot de passe incorrect.',true);return}
-    }
-    activeAccount=key;KEY=accountKey(key);
-    const legacy=localStorage.getItem('cite-nouvelle-v1');
-    const had=load();
-    if(!had){
-      let migrated=false;
-      if(!localStorage.getItem(KEY)&&legacy){
-        try{const old=JSON.parse(legacy);if(validSave(old)){applySave(old);migrated=true}}catch(_){}
+      result=await supabaseClient.auth.signUp({email,password,options:{data:{username:name}}});
+      if(result.error)throw result.error;
+      if(!result.data.session){
+        accountMessage('Compte créé. Vérifie ta boîte e-mail et confirme ton adresse, puis connecte-toi.');
+        return;
       }
-      if(!migrated){generate();$('#help').hidden=false}
+    }else{
+      result=await supabaseClient.auth.signInWithPassword({email,password});
+      if(result.error)throw result.error;
+    }
+    authUser=result.data.user;
+    if(!authUser)throw new Error('Session utilisateur introuvable.');
+    const {error:profileError}=await supabaseClient.from('player_profiles').upsert(
+      {user_id:authUser.id,username:name},{onConflict:'user_id'}
+    );
+    if(profileError)throw profileError;
+    KEY=accountKey(name);
+    const hadCloud=await restoreCloudSave();
+    if(!hadCloud){
+      const legacy=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('cite-nouvelle-v1')||'null')}catch(_){return null}})();
+      if(validSave(legacy)){applySave(legacy);await pushCloudSave(legacy)}
+      else{generate();$('#help').hidden=false;await pushCloudSave(currentSaveData())}
     }
     analyze();center();hud();gameReady=true;
-    $('#activeAccountLabel').textContent=profiles[key].name;
+    $('#activeAccountLabel').textContent=name;
     $('#accountGate').hidden=true;$('#accountPassword').value='';
     try{unityAdsInit()}catch(adError){console.warn('Unity Ads init:',adError)}
-    accountMessage('Profil prêt.',false);
+    accountMessage('Compte connecté. Sauvegarde cloud activée.',false);
   }catch(e){
-    if(profileSaved){
-      // Le profil est déjà enregistré : ne pas laisser croire que l'inscription a échoué.
-      try{
-        activeAccount=key;KEY=accountKey(key);gameReady=true;
-        $('#activeAccountLabel').textContent=profiles[key].name;
-        $('#accountGate').hidden=true;$('#accountPassword').value='';
-      }catch(_){}
-      console.error('Après création du profil:',e);
-    }else{
-      accountMessage((e&&e.message)||'Impossible de créer ou vérifier ce profil.',true);
-    }
+    console.error('Authentification Supabase:',e);
+    accountMessage(e.message||'Connexion impossible. Vérifie tes informations.',true);
   }finally{
     loginButton.disabled=false;registerButton.disabled=false;
   }
@@ -1593,14 +1599,15 @@ async function authenticate(create){
 $('#accountLogin').onclick=()=>authenticate(false);
 $('#accountRegister').onclick=()=>authenticate(true);
 $('#accountPassword').addEventListener('keydown',e=>{if(e.key==='Enter')authenticate(false)});
-$('#mLogout').onclick=()=>{
+$('#mLogout').onclick=async()=>{
   save();gameReady=false;S.speed=0;$('#menuModal').hidden=true;
-  $('#accountGate').hidden=false;$('#accountName').value='';$('#accountPassword').value='';
-  accountMessage('Déconnecté. Les sauvegardes locales sont conservées.');
+  if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)console.warn('Déconnexion Supabase:',error)}
+  authUser=null;$('#accountGate').hidden=false;$('#accountName').value='';$('#accountEmail').value='';$('#accountPassword').value='';
+  accountMessage('Déconnecté. La sauvegarde cloud reste associée à ton compte.');
 };
 
 /* ---------- Sauvegarde ---------- */
-function save(){try{localStorage.setItem(KEY,JSON.stringify({version:2,tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}))}catch(e){toast('Sauvegarde impossible : espace de stockage insuffisant.',3500)}}
+function save(){const data=currentSaveData();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Sauvegarde impossible : espace de stockage insuffisant.',3500)}saveCloudSoon()}
 function validSave(s){
   if(!s||!Array.isArray(s.tile)||s.tile.length!==NN||!Array.isArray(s.lvl)||s.lvl.length!==NN||!Array.isArray(s.vari)||s.vari.length!==NN||!Array.isArray(s.water)||s.water.length!==NN||!s.S||typeof s.S!=='object')return false;
   return [s.tile,s.lvl,s.vari,s.water].every(a=>a.every(v=>Number.isFinite(Number(v))))&&Number.isFinite(Number(s.S.money))&&Number.isFinite(Number(s.S.month));
