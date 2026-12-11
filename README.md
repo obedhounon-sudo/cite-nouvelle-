@@ -1,14 +1,33 @@
 # Cité Nouvelle
 
-Jeu de construction de ville en vue isométrique, jouable au doigt sur téléphone (un seul fichier, aucune dépendance).
+**Cité Nouvelle** est un city-builder isométrique jouable sur ordinateur et téléphone. Le jeu fonctionne directement dans le navigateur, sans installation ni dépendance externe.
 
 ## Jouer
-Ouvre `index.html` dans un navigateur, ou active GitHub Pages sur ce dépôt (Settings > Pages > branche `main`, dossier `/ (root)`).
 
-## Comment ça marche
-- Pose une **centrale**, relie-la par des **routes**, puis ajoute des zones **résidentielles**, **commerciales** et **industrielles**.
-- Choisis un outil puis **glisse un doigt** : une ligne de routes ou une zone entière s'affiche en aperçu avec son prix, et se construit quand tu relâches. Le bouton flèche annule.
-- Deux doigts : déplacer et zoomer. Le crayon passe en mode déplacement.
-- Les barres R, C, I montrent la demande. Impôts, parcs et pollution influencent la croissance.
-- Cycle jour et nuit, ombres portées, voitures, deux calques (électricité, pollution).
-- Sauvegarde automatique dans le navigateur (localStorage).
+Ouvre [le jeu](https://obedhounon-sudo.github.io/cite-nouvelle-/) si GitHub Pages est activé, ou lance `index.html` dans un navigateur récent.
+
+## Construire sa ville
+
+1. Construis une centrale pour produire de l'électricité.
+2. Relie tes bâtiments au réseau routier.
+3. Développe les zones résidentielles, commerciales et industrielles.
+4. Gère les impôts, les dépenses publiques, les services et la pollution.
+5. Atteins les objectifs pour gagner des récompenses et faire évoluer ta ville.
+
+## Fonctionnalités
+
+- Carte isométrique et rendu 3D WebGL.
+- Commandes tactiles : glisser pour construire, zoom et déplacement à deux doigts.
+- Routes, zones urbaines, centrales, parcs, police, pompiers et écoles.
+- Simulation de population, emplois, demande RCI, électricité et économie.
+- Cycle jour/nuit, véhicules, ombres et calques d'information.
+- Sauvegarde automatique locale.
+- **Export et import de sauvegarde au format JSON** depuis le menu, pour conserver sa ville ou la transférer vers un autre appareil.
+
+## Sauvegardes
+
+Les sauvegardes automatiques restent dans le stockage du navigateur sur l'appareil utilisé. Pour les transférer, ouvre le menu du jeu et utilise **Exporter ma sauvegarde**. Sur l'autre appareil, choisis **Importer une sauvegarde** et sélectionne le fichier JSON exporté.
+
+## Développement
+
+Le projet est actuellement contenu dans `index.html` et utilise HTML, CSS, JavaScript, Canvas 2D et WebGL. Aucune étape de compilation n'est nécessaire.
