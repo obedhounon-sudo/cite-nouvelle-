@@ -8,6 +8,8 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'android-plugin/**'
+      - 'assets/**'
+      - 'scripts/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
@@ -38,6 +40,8 @@ jobs:
           cp index.html www/index.html
           npm install --no-audit --no-fund
           npx cap add android
+          npm install --no-save sharp
+          node scripts/generate-icons.cjs
 
       - name: Add Unity Ads native bridge
         run: |
