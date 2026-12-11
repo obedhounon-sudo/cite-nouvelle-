@@ -1207,6 +1207,17 @@ function draw(t0){
       for(let gx=a;gx<=b;gx++)drawTile(gx,d-gx,t0,pass);
     }
   }
+  if(overlay===5){
+    const fills=['rgba(65,160,220,.25)','rgba(220,170,65,.25)','rgba(80,190,130,.25)','rgba(180,105,220,.25)'];
+    for(let gy=0;gy<N;gy++)for(let gx=0;gx<N;gx++){
+      const k=(gy>=N/2?2:0)+(gx>=N/2?1:0),x=(gx-gy)*hw+camX,y=(gx+gy)*hh+camY;
+      diamond(x,y+hh,.96,fills[k],null,0);
+    }
+    ctx.save();ctx.font='700 13px Rubik, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const labels=[['NORD-OUEST',N*.25,N*.25],['NORD-EST',N*.75,N*.25],['SUD-OUEST',N*.25,N*.75],['SUD-EST',N*.75,N*.75]];
+    for(const [label,gx,gy] of labels){const x=(gx-gy)*hw+camX,y=(gx+gy)*hh+camY;ctx.fillStyle='rgba(10,20,25,.8)';ctx.fillText(label,x,y-8)}
+    ctx.restore();
+  }
   if(preview){
     for(let k=0;k<preview.list.length;k++){
       const ti=preview.list[k],gx=ti%N,gy=(ti/N)|0,st=preview.st[k];
@@ -1345,8 +1356,8 @@ $('#zout').onclick=()=>zoomAt(W/2,H/2,Z/1.25);
 $('#paint').onclick=()=>{paint=!paint;$('#paint').classList.toggle('on',paint);toast(paint?'Mode tracé : glisse pour poser une ligne de routes ou une zone entière.':'Mode déplacement : glisse pour bouger la carte.')};
 $('#paint').classList.add('on');
 $('#undo').onclick=undo;
-const LAYERS=['','Calque : électricité','Calque : pollution','Calque : bonheur des habitants','Calque : circulation'];
-$('#layer').onclick=()=>{overlay=(overlay+1)%5;$('#layer').classList.toggle('on',overlay>0);const lt=$('#layerTag');lt.hidden=!overlay;lt.textContent=LAYERS[overlay]};
+const LAYERS=['','Calque : électricité','Calque : pollution','Calque : bonheur des habitants','Calque : circulation','Calque : quartiers'];
+$('#layer').onclick=()=>{overlay=(overlay+1)%6;$('#layer').classList.toggle('on',overlay>0);const lt=$('#layerTag');lt.hidden=!overlay;lt.textContent=LAYERS[overlay]};
 $('#menu').onclick=()=>{$('#menuModal').hidden=false};
 $('#mClose').onclick=()=>{$('#menuModal').hidden=true};
 $('#mView').onclick=()=>{set3D(!mode3d)};
@@ -2051,6 +2062,7 @@ function overlay3D(t0){
       else if(overlay===2){const p=Math.min(poll[i]/40,.8);if(p>.02)f='rgba(150,70,20,'+p.toFixed(2)+')'}
       else if(overlay===3){const m=mood[i];f=m<40?'rgba(239,75,65,.55)':m<65?'rgba(245,190,65,.5)':'rgba(65,190,115,.5)'}
       else if(t===ROAD&&traffic[i]>.02){const v=traffic[i];f=v>.72?'rgba(239,65,65,.72)':v>.4?'rgba(245,175,55,.68)':'rgba(80,190,130,.52)'}
+      else if(overlay===5){const gx=i%N,gy=(i/N)|0,k=(gy>=N/2?2:0)+(gx>=N/2?1:0);f=['rgba(65,160,220,.28)','rgba(220,170,65,.28)','rgba(80,190,130,.28)','rgba(180,105,220,.28)'][k]}
       if(f){const P=tilePoly(i,.08);if(P){polyPath(P);ctx.fillStyle=f;ctx.fill()}}
     }
   }
