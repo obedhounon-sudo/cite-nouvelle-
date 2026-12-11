@@ -243,7 +243,7 @@ const KEY='cite-nouvelle-v1';
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN), traffic=new Float32Array(NN);
 const SERVICE_DEFAULTS={waterSvc:0,wasteSvc:0,healthSvc:0,transitSvc:0};
-let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',debt:0,...SERVICE_DEFAULTS};
+let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',debt:0,crisisUntil:0,crisisPenalty:0,...SERVICE_DEFAULTS};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
 let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
 const fireFx=new Map();
@@ -404,7 +404,7 @@ function analyze(){
     const taxPenalty=Math.max(0,S.tax-8)*3.2;
     const waterBonus=(S.waterSvc||0)*4.5,wasteBonus=(S.wasteSvc||0)*3.5,healthBonus=(S.healthSvc||0)*5;
     const policyBonus=S.policy==='green'?Math.max(0,value[i]-25)*.12:S.policy==='commerce'&&t===CZ?5:S.policy==='industry'&&t===IZ?5:0;
-    mood[i]=clamp(70+service+green+serviceInvestment*.15+waterBonus+wasteBonus+healthBonus+policyBonus-poll[i]*(.7-(S.wasteSvc||0)*.12)-accessPenalty-powerPenalty-taxPenalty-trafficPenalty+Math.max(0,7-S.tax)*1.1,0,100);
+    mood[i]=clamp(70+service+green+serviceInvestment*.15+waterBonus+wasteBonus+healthBonus+policyBonus-((S.month||0)<(S.crisisUntil||0)?(S.crisisPenalty||0):0)-poll[i]*(.7-(S.wasteSvc||0)*.12)-accessPenalty-powerPenalty-taxPenalty-trafficPenalty+Math.max(0,7-S.tax)*1.1,0,100);
     if(t===RZ){const w=Math.max(1,POP[lvl[i]]);happyTotal+=mood[i]*w;happyWeight+=w}
   }
   S.happy=happyWeight?Math.round(happyTotal/happyWeight):70;
@@ -484,8 +484,9 @@ function step(){
       {name:'Canicule',base:Math.round(scale*.9),msg:'Une période de forte chaleur augmente les dépenses municipales.',reduce:(S.waterSvc||0)*.1+(S.healthSvc||0)*.08}
     ];
     const crisis=risks[rnd(risks.length)],cost=Math.max(80,Math.round(crisis.base*(1-crisis.reduce)));
-    S.money-=cost;S.lastEvent=crisis.name+' — coût : '+mny(cost);
-    toast(crisis.msg+' Dépenses : '+mny(cost),4300);sfx('bad');
+    S.money-=cost;S.crisisUntil=S.month+3;S.crisisPenalty=7;S.lastEvent=crisis.name+' — coût : '+mny(cost);
+    analyze();
+    toast(crisis.msg+' Dépenses : '+mny(cost)+' · bonheur affecté pendant 2 mois.',4300);sfx('bad');
   }
   checkGoal();
   // conseils et paliers
@@ -1332,6 +1333,7 @@ function openReport(){
     '<b>Recettes :</b> '+mny(S.inc)+' / mois<br>'+
     '<b>Dépenses :</b> '+mny(S.exp)+' / mois<br>'+
     '<b>Dette municipale :</b> '+mny(S.debt||0)+' · intérêts : '+mny(Math.ceil((S.debt||0)*.02))+'/mois<br>'+
+    '<b>Résilience :</b> '+(S.crisisUntil>S.month?'Ville en rétablissement':'Situation normale')+'<br>'+
     '<b>Solde mensuel :</b> <span style="color:'+(net>=0?'var(--good)':'var(--bad)')+'">'+(net>=0?'+':'')+mny(net)+'</span><br>'+
     '<b>Dernier événement :</b> '+(S.lastEvent||'Aucun');
   $('#menuModal').hidden=true;$('#reportModal').hidden=false;
@@ -1383,6 +1385,8 @@ function applySave(s){
   for(const [k,v] of Object.entries(SERVICE_DEFAULTS))if(!Number.isFinite(S[k]))S[k]=v;
   if(!['balanced','green','commerce','industry'].includes(S.policy))S.policy='balanced';
   if(!Number.isFinite(S.debt)||S.debt<0)S.debt=0;
+  if(!Number.isFinite(S.crisisUntil))S.crisisUntil=0;
+  if(!Number.isFinite(S.crisisPenalty))S.crisisPenalty=0;
   if(!S.cityName)S.cityName='Ma ville';if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);if(!S.lastEvent)S.lastEvent='Aucun événement pour le moment';if(!Number.isFinite(S.happy))S.happy=70;
   undoStack.length=0;cars.length=0;fireFx.clear();info=-1;$('#info').hidden=true;
   analyze();hud();save();
