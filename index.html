@@ -266,12 +266,12 @@ document.addEventListener('click',e=>{
     Promise.resolve(authenticate(create)).catch(err=>{
       console.error('Erreur bouton compte:',err);
       const message=$('#accountMessage');
-      if(message)message.textContent='Une erreur technique bloque la demande. Recharge la page et réessaie.';
+      if(message)message.textContent='Erreur technique : '+(err&&err.message?err.message:'cause inconnue')+'.';
     });
   }catch(err){
     console.error('Erreur bouton compte:',err);
     const message=$('#accountMessage');
-    if(message)message.textContent='Le formulaire n’a pas pu démarrer. Recharge la page et réessaie.';
+    if(message)message.textContent='Erreur au démarrage : '+(err&&err.message?err.message:'cause inconnue')+'.';
   }
 });
 const cv=$('#map'), ctx=cv.getContext('2d');
