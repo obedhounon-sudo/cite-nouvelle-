@@ -188,6 +188,12 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
             <div class="serviceRow"><span>🏥 Santé publique <em id="healthLevel">0/3</em></span><button data-service="healthSvc" data-delta="-1">−</button><button data-service="healthSvc" data-delta="1">+</button></div>
             <div class="serviceRow"><span>🚌 Transports publics <em id="transitLevel">0/3</em></span><button data-service="transitSvc" data-delta="-1">−</button><button data-service="transitSvc" data-delta="1">+</button></div>
             <small id="serviceCost">Coût : 0 F/mois</small></div>
+          <div class="servicePanel"><b>Banque municipale</b><small>Emprunte pour financer tes projets. Les intérêts sont prélevés chaque mois.</small>
+            <div class="serviceRow"><span>💳 Dette actuelle</span><em id="cityDebt">0 F</em></div>
+            <div class="serviceRow"><span>Plafond d'emprunt</span><em id="loanLimit">5 000 F</em></div>
+            <div class="serviceRow"><button class="btn alt" id="takeLoan" style="flex:1">Emprunter 5 000 F</button><button class="btn alt" id="repayLoan" style="flex:1">Rembourser 1 000 F</button></div>
+            <small id="bankStatus">Intérêt : 2 % par mois · remboursement libre</small>
+          </div>
           <button class="btn alt" id="mRename">Renommer la ville</button>
           <button class="btn alt" id="mExport">Exporter ma sauvegarde</button>
           <button class="btn alt" id="mImport">Importer une sauvegarde</button>
@@ -237,7 +243,7 @@ const KEY='cite-nouvelle-v1';
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN), traffic=new Float32Array(NN);
 const SERVICE_DEFAULTS={waterSvc:0,wasteSvc:0,healthSvc:0,transitSvc:0};
-let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',...SERVICE_DEFAULTS};
+let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',debt:0,...SERVICE_DEFAULTS};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
 let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
 const fireFx=new Map();
@@ -451,6 +457,8 @@ function step(){
   S.inc=Math.round((S.pop*.9+(S.jc+S.ji)*.7)*S.tax/100*1.4);
   const serviceExpense=(S.waterSvc||0)*110+(S.wasteSvc||0)*90+(S.healthSvc||0)*140+(S.transitSvc||0)*120;
   S.exp=Math.round(roads*.2+plants*25+parks*1.5+cnt[POLICE]*40+cnt[FIRE]*35+cnt[SCHOOL]*45+cnt[SOLAR]*6+serviceExpense);
+  const interest=Math.ceil((S.debt||0)*.02);
+  S.exp+=interest;
   S.money+=S.inc-S.exp;
   S.month++;
   if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);
@@ -465,6 +473,19 @@ function step(){
     const ev=events[rnd(events.length)];S.money+=ev.reward;S.lastEvent=ev.name+' — '+(ev.reward>=0?'+':'')+mny(ev.reward);
     S.nextEventMonth=S.month+5+rnd(5);
     toast(ev.msg+' '+(ev.reward>=0?'+':'')+mny(ev.reward),4500);sfx(ev.reward>=0?'ok':'bad');
+  }
+  // Catastrophes et crises : leur coût dépend de la taille de la ville et de ses services.
+  if(S.month>8&&Math.random()<.075){
+    const scale=Math.max(180,Math.round(S.pop*.32+S.jc*.18+S.ji*.2));
+    const risks=[
+      {name:'Orage violent',base:scale,msg:'Un orage a endommagé des équipements. Les équipes municipales interviennent.',reduce:(S.transitSvc||0)*.08},
+      {name:'Crue saisonnière',base:Math.round(scale*1.25),msg:'Une crue perturbe temporairement les activités des quartiers bas.',reduce:(S.waterSvc||0)*.12+(S.wasteSvc||0)*.06},
+      {name:'Épisode sanitaire',base:Math.round(scale*1.1),msg:'Un épisode sanitaire sollicite les services de santé.',reduce:(S.healthSvc||0)*.14},
+      {name:'Canicule',base:Math.round(scale*.9),msg:'Une période de forte chaleur augmente les dépenses municipales.',reduce:(S.waterSvc||0)*.1+(S.healthSvc||0)*.08}
+    ];
+    const crisis=risks[rnd(risks.length)],cost=Math.max(80,Math.round(crisis.base*(1-crisis.reduce)));
+    S.money-=cost;S.lastEvent=crisis.name+' — coût : '+mny(cost);
+    toast(crisis.msg+' Dépenses : '+mny(cost),4300);sfx('bad');
   }
   checkGoal();
   // conseils et paliers
@@ -550,6 +571,11 @@ function hud(){
   $('#rank').textContent=RANKS[rankOf(S.pop)][1];
   for(const [id,label] of [['waterSvc','waterLevel'],['wasteSvc','wasteLevel'],['healthSvc','healthLevel'],['transitSvc','transitLevel']]){const el=$('#'+label);if(el)el.textContent=(S[id]||0)+'/3'}
   const serviceCost=$('#serviceCost');if(serviceCost)serviceCost.textContent='Coût : '+mny((S.waterSvc||0)*110+(S.wasteSvc||0)*90+(S.healthSvc||0)*140+(S.transitSvc||0)*120)+'/mois';
+  const debt=$('#cityDebt');if(debt)debt.textContent=mny(S.debt||0);
+  const limit=$('#loanLimit');if(limit)limit.textContent=mny(Math.max(5000,Math.min(50000,5000+S.pop*2)));
+  const repay=$('#repayLoan');if(repay)repay.disabled=!(S.debt>0);
+  const loan=$('#takeLoan');if(loan)loan.disabled=(S.debt||0)>=Math.max(5000,Math.min(50000,5000+S.pop*2));
+  const bankStatus=$('#bankStatus');if(bankStatus)bankStatus.textContent='Intérêt : 2 % par mois · '+mny(Math.ceil((S.debt||0)*.02))+' prélevés au prochain mois';
   const policy=$('#cityPolicy');if(policy)policy.value=S.policy||'balanced';
   { const g=GOALS[S.goal||0]; $('#goal').textContent=g?'Objectif : '+g.t+' (+'+mny(g.r)+')':'Tous les objectifs sont atteints, bravo !'; }
   setBar($('#bR'),S.dR);setBar($('#bC'),S.dC);setBar($('#bI'),S.dI);
@@ -1305,11 +1331,23 @@ function openReport(){
     '<b>Orientation municipale :</b> '+({balanced:'Équilibrée',green:'Écologique',commerce:'Centre commercial',industry:'Pôle industriel'}[S.policy||'balanced'])+'<br>'+
     '<b>Recettes :</b> '+mny(S.inc)+' / mois<br>'+
     '<b>Dépenses :</b> '+mny(S.exp)+' / mois<br>'+
+    '<b>Dette municipale :</b> '+mny(S.debt||0)+' · intérêts : '+mny(Math.ceil((S.debt||0)*.02))+'/mois<br>'+
     '<b>Solde mensuel :</b> <span style="color:'+(net>=0?'var(--good)':'var(--bad)')+'">'+(net>=0?'+':'')+mny(net)+'</span><br>'+
     '<b>Dernier événement :</b> '+(S.lastEvent||'Aucun');
   $('#menuModal').hidden=true;$('#reportModal').hidden=false;
 }
 $('#mReport').onclick=openReport;
+$('#takeLoan').onclick=()=>{
+  const cap=Math.max(5000,Math.min(50000,5000+S.pop*2)),amount=5000;
+  if((S.debt||0)+amount>cap){toast('Plafond de crédit atteint.');return}
+  S.debt=(S.debt||0)+amount;S.money+=amount;save();hud();toast('Prêt municipal accordé : +'+mny(amount)+'.');sfx('ok');
+};
+$('#repayLoan').onclick=()=>{
+  const due=Math.min(1000,S.debt||0);
+  if(!due){toast('La ville n’a aucune dette.');return}
+  if(S.money<due){toast('Trésorerie insuffisante pour ce remboursement.');return}
+  S.debt-=due;S.money-=due;save();hud();toast('Remboursement effectué : '+mny(due)+'.');sfx('ok');
+};
 $('#cityPolicy').addEventListener('change',e=>{
   const p=e.target.value;if(!['balanced','green','commerce','industry'].includes(p))return;
   S.policy=p;analyze();hud();save();toast('Nouvelle orientation municipale appliquée.');
@@ -1344,6 +1382,7 @@ function applySave(s){
   tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);
   for(const [k,v] of Object.entries(SERVICE_DEFAULTS))if(!Number.isFinite(S[k]))S[k]=v;
   if(!['balanced','green','commerce','industry'].includes(S.policy))S.policy='balanced';
+  if(!Number.isFinite(S.debt)||S.debt<0)S.debt=0;
   if(!S.cityName)S.cityName='Ma ville';if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);if(!S.lastEvent)S.lastEvent='Aucun événement pour le moment';if(!Number.isFinite(S.happy))S.happy=70;
   undoStack.length=0;cars.length=0;fireFx.clear();info=-1;$('#info').hidden=true;
   analyze();hud();save();
