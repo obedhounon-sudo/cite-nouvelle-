@@ -255,6 +255,25 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+// Délégation précoce : les boutons de compte restent actifs même si une autre
+// initialisation du jeu échoue plus loin dans le script.
+document.addEventListener('click',e=>{
+  const button=e.target.closest('#accountLogin,#accountRegister');
+  if(!button)return;
+  e.preventDefault();
+  const create=button.id==='accountRegister';
+  try{
+    Promise.resolve(authenticate(create)).catch(err=>{
+      console.error('Erreur bouton compte:',err);
+      const message=$('#accountMessage');
+      if(message)message.textContent='Une erreur technique bloque la demande. Recharge la page et réessaie.';
+    });
+  }catch(err){
+    console.error('Erreur bouton compte:',err);
+    const message=$('#accountMessage');
+    if(message)message.textContent='Le formulaire n’a pas pu démarrer. Recharge la page et réessaie.';
+  }
+});
 const cv=$('#map'), ctx=cv.getContext('2d');
 const N=40, NN=N*N;
 const E=0,TREE=1,ROAD=2,RZ=3,CZ=4,IZ=5,PLANT=6,PARK=7,POLICE=8,FIRE=9,SCHOOL=10,SOLAR=11;
@@ -1599,8 +1618,6 @@ async function authenticate(create){
     loginButton.disabled=false;registerButton.disabled=false;
   }
 }
-$('#accountLogin').onclick=()=>authenticate(false);
-$('#accountRegister').onclick=()=>authenticate(true);
 $('#accountGuest').onclick=()=>{
   authUser=null;
   activeAccount='Invité';
