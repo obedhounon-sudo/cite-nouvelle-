@@ -4,7 +4,7 @@
 
 ## Jouer
 
-Ouvre [le jeu](https://obedhounon-sudo.github.io/cite-nouvelle-/) si GitHub Pages est activé, ou lance `index.html` dans un navigateur récent.
+Ouvre `index.html` dans un navigateur récent. Si GitHub Pages est activé pour ce dépôt, le jeu sera également accessible depuis son URL Pages.
 
 ## Construire sa ville
 
