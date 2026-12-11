@@ -1,0 +1,101 @@
+name: Build Cité Nouvelle Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'android-plugin/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configure Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Prepare web assets and install Capacitor
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          npm install --no-audit --no-fund
+          npx cap add android
+
+      - name: Add Unity Ads native bridge
+        run: |
+          APP_SRC="android/app/src/main/java/com/citenouvelle/jeu"
+          mkdir -p "$APP_SRC"
+          cp android-plugin/UnityAdsPlugin.java android-plugin/MainActivity.java "$APP_SRC/"
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          gradle_kts = Path("android/app/build.gradle.kts")
+          target = gradle if gradle.exists() else gradle_kts
+          if not target.exists():
+              raise SystemExit("Gradle app build file not found")
+          source = target.read_text()
+          dependency = 'implementation "com.unity3d.ads:unity-ads:4.16.0"'
+          if target.suffix == ".kts":
+              dependency = 'implementation("com.unity3d.ads:unity-ads:4.16.0")'
+          if "com.unity3d.ads:unity-ads" not in source:
+              pos = source.find("dependencies {")
+              if pos < 0:
+                  raise SystemExit("Gradle dependencies block not found")
+              pos += len("dependencies {")
+              source = source[:pos] + "\n    " + dependency + source[pos:]
+              target.write_text(source)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          for permission in (
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
+          ):
+              if permission not in xml:
+                  xml = xml.replace("<application", permission + "\n    <application", 1)
+          manifest.write_text(xml)
+          PY
+          npx cap sync android
+
+      - name: Compile debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cite-nouvelle-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Cité-Nouvelle.apk
+          gh release create "android-${{ github.run_number }}" "Cité-Nouvelle.apk" \
+            --title "Cité Nouvelle Android ${{ github.run_number }}" \
+            --notes "APK Android de test générée automatiquement par GitHub Actions. Publicité Unity Ads intégrée via le placement Rewarded_Android." \
+            --prerelease --target "${{ github.sha }}"
