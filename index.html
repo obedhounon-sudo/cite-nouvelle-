@@ -116,6 +116,8 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
         <small id="accountMessage" style="display:block;color:var(--muted);margin-top:8px;min-height:16px">Connexion sécurisée et sauvegarde cloud.</small>
       </div>
       <div class="btns"><button type="button" class="btn" id="accountLogin">Connexion</button><button type="button" class="btn alt" id="accountRegister">Créer un compte</button></div>
+      <button type="button" class="btn alt" id="accountGuest" style="width:100%;margin-top:9px">Jouer sans compte</button>
+      <small style="display:block;text-align:center;color:var(--muted);margin-top:6px;font-size:11px">Mode invité : progression enregistrée uniquement sur cet appareil.</small>
     </div>
   </div>
   <header>
@@ -1599,6 +1601,29 @@ async function authenticate(create){
 }
 $('#accountLogin').onclick=()=>authenticate(false);
 $('#accountRegister').onclick=()=>authenticate(true);
+$('#accountGuest').onclick=()=>{
+  authUser=null;
+  activeAccount='Invité';
+  KEY='cite-nouvelle-v1';
+  const hasSave=load();
+  if(!hasSave){
+    generate();
+    analyze();
+    center();
+    hud();
+    save();
+    $('#help').hidden=false;
+  }else{
+    analyze();
+    center();
+    hud();
+  }
+  gameReady=true;
+  $('#activeAccountLabel').textContent='Invité';
+  $('#accountGate').hidden=true;
+  $('#accountPassword').value='';
+  accountMessage('Mode invité activé. Ta progression reste sur cet appareil.');
+};
 $('#accountPassword').addEventListener('keydown',e=>{if(e.key==='Enter')authenticate(false)});
 $('#mLogout').onclick=async()=>{
   save();gameReady=false;S.speed=0;$('#menuModal').hidden=true;
