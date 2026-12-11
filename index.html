@@ -30,6 +30,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8px 6px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px}
 .row{display:flex;align-items:center;gap:8px;min-width:0}
 .brand{font-family:var(--fd);font-size:15px;letter-spacing:.02em;color:var(--accent);white-space:nowrap}
+.cityname{font-size:10px;font-weight:700;color:var(--muted);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:7px}
 .rank{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:var(--ui3);color:var(--text);padding:3px 7px;border-radius:4px;white-space:nowrap}
 .spacer{flex:1}
 .seg{display:flex;background:var(--ui2);border:1px solid var(--line);border-radius:7px;overflow:hidden}
@@ -96,7 +97,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
 <div id="app">
   <header>
     <div class="row">
-      <span class="brand">CITÉ NOUVELLE</span>
+      <span class="brand">CITÉ NOUVELLE</span><span class="cityname" id="cityName">Ma ville</span>
       <span class="rank" id="rank">Campement</span>
       <span class="spacer"></span>
       <div class="seg" id="speed">
@@ -169,15 +170,24 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
           <button class="btn alt" id="mView">Vue 3D : activée</button>
           <button class="btn alt" id="mCycle">Jour et nuit : activé</button>
           <button class="btn alt" id="mHelp">Comment jouer</button>
+          <button class="btn alt" id="mReport">Rapport de la ville</button>
+          <button class="btn alt" id="mRename">Renommer la ville</button>
           <button class="btn alt" id="mExport">Exporter ma sauvegarde</button>
           <button class="btn alt" id="mImport">Importer une sauvegarde</button>
           <input id="saveFile" type="file" accept="application/json,.json" hidden>
-          <button class="btn alt" id="mExport">Exporter ma sauvegarde</button>
-          <button class="btn alt" id="mImport">Importer une sauvegarde</button>
-          <input id="saveFile" type="file" accept="application/json,.json" hidden>
+
           <button class="btn alt" id="mNew">Nouvelle ville</button>
           <button class="btn" id="mClose">Reprendre</button>
         </div>
+      </div>
+    </div>
+
+    <div class="modal" id="reportModal" hidden>
+      <div class="card">
+        <h2>Rapport municipal</h2>
+        <p id="reportSubtitle">État de ta ville</p>
+        <div id="reportContent" style="font-size:13px;line-height:1.7"></div>
+        <div class="btns" style="margin-top:14px"><button class="btn" id="reportClose">Fermer</button></div>
       </div>
     </div>
 
@@ -209,7 +219,7 @@ const KEY='cite-nouvelle-v1';
 
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN);
-let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0};
+let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment'};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
 let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
 const fireFx=new Map();
@@ -381,6 +391,19 @@ function step(){
   S.exp=Math.round(roads*.2+plants*25+parks*1.5+cnt[POLICE]*40+cnt[FIRE]*35+cnt[SCHOOL]*45+cnt[SOLAR]*6);
   S.money+=S.inc-S.exp;
   S.month++;
+  if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);
+  if(S.month>=S.nextEventMonth){
+    const events=[
+      {name:'Festival de la ville',reward:Math.round(450+S.pop*.12),msg:'Le festival attire des visiteurs : les commerces réalisent de bonnes ventes.'},
+      {name:'Marché régional',reward:Math.round(300+S.jc*.8),msg:'Le marché régional dynamise les activités commerciales.'},
+      {name:'Subvention écologique',reward:cnt[PARK]+cnt[TREE]>18?1200:500,msg:'La ville reçoit une aide pour améliorer son cadre de vie.'},
+      {name:'Semaine de maintenance',reward:-Math.round(250+roadCount*.5),msg:'Des travaux d’entretien ont été nécessaires dans la ville.'},
+      {name:'Salon de l’emploi',reward:Math.round(350+S.ji*.6),msg:'Le salon de l’emploi soutient les entreprises locales.'}
+    ];
+    const ev=events[rnd(events.length)];S.money+=ev.reward;S.lastEvent=ev.name+' — '+(ev.reward>=0?'+':'')+mny(ev.reward);
+    S.nextEventMonth=S.month+5+rnd(5);
+    toast(ev.msg+' '+(ev.reward>=0?'+':'')+mny(ev.reward),4500);sfx(ev.reward>=0?'ok':'bad');
+  }
   checkGoal();
   // conseils et paliers
   if(zones>0&&plants===0&&S.month%4===1)toast('Tes zones attendent l’électricité : construis une centrale.');
@@ -453,6 +476,7 @@ function setBar(el,d){
   if(d>=0){el.style.top=(50-h)+'%';el.style.bottom='auto'}else{el.style.top='50%'}
 }
 function hud(){
+  $('#cityName').textContent=S.cityName||'Ma ville';$('#cityName').title=S.cityName||'Ma ville';
   $('#money').textContent=mny(S.money);
   $('#money').style.color=S.money<0?'var(--bad)':'';
   $('#pop').textContent=fmt(S.pop);
@@ -1187,47 +1211,41 @@ $('#mCur').onchange=e=>{curSym=e.target.value;try{localStorage.setItem('cite-dev
 $('#mSound').textContent='Son : '+(soundOn?'activé':'désactivé');
 $('#mSound').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('cite-son',soundOn?'1':'0')}catch(_){}$('#mSound').textContent='Son : '+(soundOn?'activé':'désactivé');if(soundOn)sfx('ok')};
 $('#mHelp').onclick=()=>{$('#menuModal').hidden=true;$('#help').hidden=false};
+function openReport(){
+  analyze();
+  const trees=cnt[TREE],parks=cnt[PARK],zones=cnt[RZ]+cnt[CZ]+cnt[IZ];
+  let connected=0,energized=0;
+  for(let i=0;i<NN;i++)if(isZone(tile[i])){if(access[i])connected++;if(powered[i])energized++}
+  const serviceScore=Math.round((cnt[POLICE]+cnt[FIRE]+cnt[SCHOOL])*8+parks*5+trees*.5);
+  const coverage=zones?Math.round(100*connected/zones):0;
+  const power=zones?Math.round(100*energized/zones):0;
+  const net=S.inc-S.exp;
+  $('#reportSubtitle').textContent=(S.cityName||'Ma ville')+' · '+MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12));
+  $('#reportContent').innerHTML=
+    '<b>Population :</b> '+fmt(S.pop)+' habitants<br>'+
+    '<b>Emplois :</b> '+fmt(S.jc+S.ji)+'<br>'+
+    '<b>Zones bâties :</b> '+zones+'<br>'+
+    '<b>Routes :</b> '+cnt[ROAD]+' · <b>Parcs :</b> '+parks+' · <b>Forêts :</b> '+trees+'<br>'+
+    '<b>Accès aux routes :</b> '+coverage+' % des zones<br>'+
+    '<b>Alimentation électrique :</b> '+power+' % des zones<br>'+
+    '<b>Services publics :</b> '+(cnt[POLICE]+cnt[FIRE]+cnt[SCHOOL])+' équipements · indice '+serviceScore+'<br>'+
+    '<b>Recettes :</b> '+mny(S.inc)+' / mois<br>'+
+    '<b>Dépenses :</b> '+mny(S.exp)+' / mois<br>'+
+    '<b>Solde mensuel :</b> <span style="color:'+(net>=0?'var(--good)':'var(--bad)')+'">'+(net>=0?'+':'')+mny(net)+'</span><br>'+
+    '<b>Dernier événement :</b> '+(S.lastEvent||'Aucun');
+  $('#menuModal').hidden=true;$('#reportModal').hidden=false;
+}
+$('#mReport').onclick=openReport;
+$('#reportClose').onclick=()=>$('#reportModal').hidden=true;
+$('#mRename').onclick=()=>{
+  const name=prompt('Quel nom veux-tu donner à ta ville ?',S.cityName||'Ma ville');
+  if(name!==null){const clean=name.trim().slice(0,28);if(clean){S.cityName=clean;hud();save();toast('Ville renommée : '+clean)}else toast('Le nom ne peut pas être vide.')}
+  $('#menuModal').hidden=true;
+};
 $('#mNew').onclick=()=>{$('#menuModal').hidden=true;$('#confirmNew').hidden=false};
 $('#cNo').onclick=()=>{$('#confirmNew').hidden=true};
 $('#cYes').onclick=()=>{$('#confirmNew').hidden=true;generate();cars.length=0;analyze();center();info=-1;$('#info').hidden=true;hud();save();toast('Nouveau terrain prêt.')};
 $('#helpOk').onclick=()=>{$('#help').hidden=true};
-
-// Export/import de partie : format versionné, compatible avec les anciennes sauvegardes.
-function exportSave(){
-  try{
-    const payload={app:'CiteNouvelle',version:1,exportedAt:new Date().toISOString(),save:{tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}};
-    const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='cite-nouvelle-sauvegarde.json';document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    toast('Sauvegarde exportée. Garde ce fichier en lieu sûr.');
-  }catch(e){toast('Export impossible sur cet appareil.',3200)}
-}
-function importSave(file){
-  if(!file)return;
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const parsed=JSON.parse(String(reader.result||''));
-      const data=parsed&&parsed.save?parsed.save:parsed;
-      if(!data||!Array.isArray(data.tile)||data.tile.length!==NN||
-         !Array.isArray(data.lvl)||data.lvl.length!==NN||
-         !Array.isArray(data.vari)||data.vari.length!==NN||
-         !Array.isArray(data.water)||data.water.length!==NN||
-         !data.S||typeof data.S!=='object')throw new Error('invalid');
-      tile.set(data.tile);lvl.set(data.lvl);vari.set(data.vari);water.set(data.water);
-      Object.assign(S,data.S);
-      analyze();cars.length=0;info=-1;$('#info').hidden=true;dirty3=true;hud();save();
-      $('#menuModal').hidden=true;toast('Sauvegarde importée avec succès !',3500);
-    }catch(e){toast('Fichier invalide ou incompatible. Ta partie actuelle est conservée.',4000)}
-    $('#saveFile').value='';
-  };
-  reader.onerror=()=>toast('Impossible de lire ce fichier.',3200);
-  reader.readAsText(file);
-}
-$('#mExport').onclick=exportSave;
-$('#mImport').onclick=()=>$('#saveFile').click();
-$('#saveFile').onchange=e=>importSave(e.target.files&&e.target.files[0]);
 
 /* ---------- Sauvegarde ---------- */
 function save(){try{localStorage.setItem(KEY,JSON.stringify({version:2,tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}))}catch(e){toast('Sauvegarde impossible : espace de stockage insuffisant.',3500)}}
@@ -1237,6 +1255,7 @@ function validSave(s){
 }
 function applySave(s){
   tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);
+  if(!S.cityName)S.cityName='Ma ville';if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);if(!S.lastEvent)S.lastEvent='Aucun événement pour le moment';
   undoStack.length=0;cars.length=0;fireFx.clear();info=-1;$('#info').hidden=true;
   analyze();hud();save();
 }
