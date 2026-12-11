@@ -62,3 +62,6 @@ Cette évolution s'inspire des principes généraux des jeux de simulation urbai
 
 ### Services municipaux évolutifs
 Le menu « Services municipaux » permet de régler sur trois niveaux quatre politiques de ville : eau potable, collecte des déchets, santé publique et transports collectifs. Chaque niveau entraîne un coût mensuel clairement affiché. Ces investissements améliorent progressivement le bonheur, soutiennent la croissance de certains quartiers, réduisent l'effet de la pollution ou atténuent la congestion. Les niveaux sont conservés dans les sauvegardes et apparaissent dans le rapport municipal.
+
+### Orientations stratégiques
+La mairie peut choisir une orientation équilibrée, écologique, commerciale ou industrielle. Cette stratégie modifie les avantages de développement et de qualité de vie des quartiers concernés. Elle est sauvegardée avec la partie et visible dans le rapport municipal.
