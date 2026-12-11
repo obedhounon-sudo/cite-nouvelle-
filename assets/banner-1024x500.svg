@@ -25,7 +25,7 @@
 <path d="M550 500 680 500 820 335 755 315Z" fill="#092638" opacity=".6"/>
 <path d="M585 500 700 500 825 340 760 325Z" fill="url(#road)"/>
 <path d="M635 500h12l125-164-12-4Z" fill="#f4d47a"/>
-<g fill="#8bdba0"><circle cx="110" cy="392" r="23"/><circle cx="150" cy="408" r="17"/><circle cx="205" cy="390" r="22"/><circle cx="950" cy="395" r="23"/><circle cx="985" cy="410" r="16/></g>
+<g fill="#8bdba0"><circle cx="110" cy="392" r="23"/><circle cx="150" cy="408" r="17"/><circle cx="205" cy="390" r="22"/><circle cx="950" cy="395" r="23"/><circle cx="985" cy="410" r="16"/></g>
 <path d="M65 425h390" stroke="#b5e7d0" stroke-opacity=".25" stroke-width="2"/>
 <g transform="translate(72 82)">
  <text x="0" y="0" fill="#9be0c5" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="6">BÂTISSEZ VOTRE AVENIR</text>
