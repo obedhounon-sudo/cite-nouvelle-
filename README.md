@@ -43,3 +43,14 @@ Le projet est actuellement contenu dans `index.html` et utilise HTML, CSS, JavaS
 - Des événements aléatoires apparaissent au fil des mois (festival, marché régional, aide écologique, entretien et salon de l'emploi) et influencent le budget.
 - Les anciennes sauvegardes sont conservées et complétées automatiquement avec les nouvelles données de ville.
 - Le menu propose l'export et l'import de sauvegardes JSON pour transférer une partie.
+
+## Simulation des habitants
+Cité Nouvelle intègre désormais un indicateur de bonheur calculé à partir de plusieurs facteurs de la ville :
+- accès aux routes et alimentation électrique ;
+- proximité des services de police, de pompiers et d'éducation ;
+- valeur du terrain et espaces verts ;
+- pollution et niveau des impôts.
+
+Le bonheur moyen des habitants est visible dans le tableau de bord et le rapport municipal. Il influence aussi les possibilités de développement des zones résidentielles. Un nouveau calque permet de repérer les secteurs où les habitants sont satisfaits ou mécontents (vert, jaune, rouge).
+
+Cette évolution s'inspire des principes généraux des jeux de simulation urbaine : les infrastructures, les services, l'économie et la qualité de vie doivent fonctionner ensemble.
