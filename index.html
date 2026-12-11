@@ -178,7 +178,11 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
           <button class="btn alt" id="mCycle">Jour et nuit : activé</button>
           <button class="btn alt" id="mHelp">Comment jouer</button>
           <button class="btn alt" id="mReport">Rapport de la ville</button>
-          <div class="servicePanel"><b>Services municipaux</b><small>Chaque niveau améliore la ville et augmente les dépenses mensuelles.</small>
+          <div class="servicePanel"><b>Services municipaux et stratégie</b><small>Chaque niveau améliore la ville et augmente les dépenses mensuelles.</small>
+            <label for="cityPolicy" style="display:block;font-size:12px;color:var(--muted);margin:8px 0 4px">Orientation de la ville</label>
+            <select id="cityPolicy" class="btn alt" style="width:100%;margin-bottom:8px">
+              <option value="balanced">Équilibrée</option><option value="green">Écologique</option><option value="commerce">Centre commercial</option><option value="industry">Pôle industriel</option>
+            </select>
             <div class="serviceRow"><span>💧 Eau potable <em id="waterLevel">0/3</em></span><button data-service="waterSvc" data-delta="-1">−</button><button data-service="waterSvc" data-delta="1">+</button></div>
             <div class="serviceRow"><span>♻️ Déchets <em id="wasteLevel">0/3</em></span><button data-service="wasteSvc" data-delta="-1">−</button><button data-service="wasteSvc" data-delta="1">+</button></div>
             <div class="serviceRow"><span>🏥 Santé publique <em id="healthLevel">0/3</em></span><button data-service="healthSvc" data-delta="-1">−</button><button data-service="healthSvc" data-delta="1">+</button></div>
@@ -233,7 +237,7 @@ const KEY='cite-nouvelle-v1';
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN), traffic=new Float32Array(NN);
 const SERVICE_DEFAULTS={waterSvc:0,wasteSvc:0,healthSvc:0,transitSvc:0};
-let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',...SERVICE_DEFAULTS};
+let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',...SERVICE_DEFAULTS};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
 let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
 const fireFx=new Map();
@@ -310,7 +314,7 @@ function generate(){
     }
   }
   for(let i=0;i<NN;i++)vari[i]=rnd(4);
-  S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,...SERVICE_DEFAULTS};
+  S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,policy:'balanced',...SERVICE_DEFAULTS};
 }
 
 /* ---------- Simulation ---------- */
@@ -393,7 +397,8 @@ function analyze(){
     const trafficPenalty=trafficTiles?localTraffic/trafficTiles*18*(1-(S.transitSvc||0)*.13):0;
     const taxPenalty=Math.max(0,S.tax-8)*3.2;
     const waterBonus=(S.waterSvc||0)*4.5,wasteBonus=(S.wasteSvc||0)*3.5,healthBonus=(S.healthSvc||0)*5;
-    mood[i]=clamp(70+service+green+serviceInvestment*.15+waterBonus+wasteBonus+healthBonus-poll[i]*(.7-(S.wasteSvc||0)*.12)-accessPenalty-powerPenalty-taxPenalty-trafficPenalty+Math.max(0,7-S.tax)*1.1,0,100);
+    const policyBonus=S.policy==='green'?Math.max(0,value[i]-25)*.12:S.policy==='commerce'&&t===CZ?5:S.policy==='industry'&&t===IZ?5:0;
+    mood[i]=clamp(70+service+green+serviceInvestment*.15+waterBonus+wasteBonus+healthBonus+policyBonus-poll[i]*(.7-(S.wasteSvc||0)*.12)-accessPenalty-powerPenalty-taxPenalty-trafficPenalty+Math.max(0,7-S.tax)*1.1,0,100);
     if(t===RZ){const w=Math.max(1,POP[lvl[i]]);happyTotal+=mood[i]*w;happyWeight+=w}
   }
   S.happy=happyWeight?Math.round(happyTotal/happyWeight):70;
@@ -426,6 +431,9 @@ function step(){
     if(t===RZ)des*=1+(S.waterSvc||0)*.035+(S.healthSvc||0)*.025;
     if(t===CZ)des*=1+(S.transitSvc||0)*.025;
     if(t===IZ)des*=1+(S.wasteSvc||0)*.018;
+    if(S.policy==='commerce'&&t===CZ)des*=1.12;
+    if(S.policy==='industry'&&t===IZ)des*=1.12;
+    if(S.policy==='green'&&t===RZ)des*=1.06;
     des=clamp(des,.05,1.3);
     const r=Math.random();
     if(ok&&d>0&&lvl[i]<3&&r<d*.3*des){lvl[i]++;vari[i]=rnd(4)}
@@ -542,6 +550,7 @@ function hud(){
   $('#rank').textContent=RANKS[rankOf(S.pop)][1];
   for(const [id,label] of [['waterSvc','waterLevel'],['wasteSvc','wasteLevel'],['healthSvc','healthLevel'],['transitSvc','transitLevel']]){const el=$('#'+label);if(el)el.textContent=(S[id]||0)+'/3'}
   const serviceCost=$('#serviceCost');if(serviceCost)serviceCost.textContent='Coût : '+mny((S.waterSvc||0)*110+(S.wasteSvc||0)*90+(S.healthSvc||0)*140+(S.transitSvc||0)*120)+'/mois';
+  const policy=$('#cityPolicy');if(policy)policy.value=S.policy||'balanced';
   { const g=GOALS[S.goal||0]; $('#goal').textContent=g?'Objectif : '+g.t+' (+'+mny(g.r)+')':'Tous les objectifs sont atteints, bravo !'; }
   setBar($('#bR'),S.dR);setBar($('#bC'),S.dC);setBar($('#bI'),S.dI);
   $('#bR').style.background='var(--r)';$('#bC').style.background='var(--c)';$('#bI').style.background='var(--i)';
@@ -1293,6 +1302,7 @@ function openReport(){
     '<b>Alimentation électrique :</b> '+power+' % des zones<br>'+
     '<b>Services publics :</b> '+(cnt[POLICE]+cnt[FIRE]+cnt[SCHOOL])+' équipements · indice '+serviceScore+'<br>'+
     '<b>Eau / déchets / santé / transports :</b> '+(S.waterSvc||0)+'/3 · '+(S.wasteSvc||0)+'/3 · '+(S.healthSvc||0)+'/3 · '+(S.transitSvc||0)+'/3<br>'+
+    '<b>Orientation municipale :</b> '+({balanced:'Équilibrée',green:'Écologique',commerce:'Centre commercial',industry:'Pôle industriel'}[S.policy||'balanced'])+'<br>'+
     '<b>Recettes :</b> '+mny(S.inc)+' / mois<br>'+
     '<b>Dépenses :</b> '+mny(S.exp)+' / mois<br>'+
     '<b>Solde mensuel :</b> <span style="color:'+(net>=0?'var(--good)':'var(--bad)')+'">'+(net>=0?'+':'')+mny(net)+'</span><br>'+
@@ -1300,6 +1310,10 @@ function openReport(){
   $('#menuModal').hidden=true;$('#reportModal').hidden=false;
 }
 $('#mReport').onclick=openReport;
+$('#cityPolicy').addEventListener('change',e=>{
+  const p=e.target.value;if(!['balanced','green','commerce','industry'].includes(p))return;
+  S.policy=p;analyze();hud();save();toast('Nouvelle orientation municipale appliquée.');
+});
 $('#menuModal').addEventListener('click',e=>{
   const b=e.target.closest('button[data-service]');if(!b)return;
   const key=b.dataset.service,delta=Number(b.dataset.delta);
@@ -1329,6 +1343,7 @@ function validSave(s){
 function applySave(s){
   tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);
   for(const [k,v] of Object.entries(SERVICE_DEFAULTS))if(!Number.isFinite(S[k]))S[k]=v;
+  if(!['balanced','green','commerce','industry'].includes(S.policy))S.policy='balanced';
   if(!S.cityName)S.cityName='Ma ville';if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);if(!S.lastEvent)S.lastEvent='Aucun événement pour le moment';if(!Number.isFinite(S.happy))S.happy=70;
   undoStack.length=0;cars.length=0;fireFx.clear();info=-1;$('#info').hidden=true;
   analyze();hud();save();
