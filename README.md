@@ -31,3 +31,8 @@ Les sauvegardes automatiques restent dans le stockage du navigateur sur l'appare
 ## Développement
 
 Le projet est actuellement contenu dans `index.html` et utilise HTML, CSS, JavaScript, Canvas 2D et WebGL. Aucune étape de compilation n'est nécessaire.
+
+## Sauvegardes
+- Depuis le menu du jeu, **Exporter ma sauvegarde** télécharge un fichier JSON que tu peux conserver ou transférer.
+- **Importer une sauvegarde** restaure une partie exportée sur un autre navigateur ou appareil.
+- Les sauvegardes JSON versionnées restent compatibles avec le format local précédent.
