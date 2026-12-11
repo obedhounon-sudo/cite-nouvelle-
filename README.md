@@ -91,3 +91,9 @@ La mairie peut choisir une orientation équilibrée, écologique, commerciale ou
 ### Carte des quartiers
 - Un sixième calque colore la carte en quatre secteurs (nord-ouest, nord-est, sud-ouest et sud-est).
 - Les couleurs facilitent le repérage visuel des zones, en complément des statistiques par quartier du rapport municipal.
+
+
+### Conseiller municipal et historique
+- Le rapport municipal propose des conseils prioritaires selon l'accès aux routes, l'électricité, le bonheur, le budget, la dette, les espaces verts et les transports.
+- L'historique conserve les 12 derniers mois simulés : population, bonheur, trésorerie et variation du budget.
+- Les anciennes sauvegardes restent compatibles ; l'historique commence à se remplir après les prochains mois de jeu.
