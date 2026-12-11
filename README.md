@@ -59,3 +59,6 @@ Cette évolution s'inspire des principes généraux des jeux de simulation urbai
 - Le jeu estime la pression de circulation autour des routes à partir des zones résidentielles, commerciales et industrielles voisines.
 - Le calque « Circulation » colore les routes selon leur niveau de fréquentation : vert, jaune ou rouge.
 - Les routes très fréquentées diminuent le bonheur des habitants proches, ce qui rend l'organisation des quartiers et du réseau routier plus importante.
+
+### Services municipaux évolutifs
+Le menu « Services municipaux » permet de régler sur trois niveaux quatre politiques de ville : eau potable, collecte des déchets, santé publique et transports collectifs. Chaque niveau entraîne un coût mensuel clairement affiché. Ces investissements améliorent progressivement le bonheur, soutiennent la croissance de certains quartiers, réduisent l'effet de la pollution ou atténuent la congestion. Les niveaux sont conservés dans les sauvegardes et apparaissent dans le rapport municipal.
