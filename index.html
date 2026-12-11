@@ -172,6 +172,9 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
           <button class="btn alt" id="mExport">Exporter ma sauvegarde</button>
           <button class="btn alt" id="mImport">Importer une sauvegarde</button>
           <input id="saveFile" type="file" accept="application/json,.json" hidden>
+          <button class="btn alt" id="mExport">Exporter ma sauvegarde</button>
+          <button class="btn alt" id="mImport">Importer une sauvegarde</button>
+          <input id="saveFile" type="file" accept="application/json,.json" hidden>
           <button class="btn alt" id="mNew">Nouvelle ville</button>
           <button class="btn" id="mClose">Reprendre</button>
         </div>
@@ -1188,6 +1191,43 @@ $('#mNew').onclick=()=>{$('#menuModal').hidden=true;$('#confirmNew').hidden=fals
 $('#cNo').onclick=()=>{$('#confirmNew').hidden=true};
 $('#cYes').onclick=()=>{$('#confirmNew').hidden=true;generate();cars.length=0;analyze();center();info=-1;$('#info').hidden=true;hud();save();toast('Nouveau terrain prêt.')};
 $('#helpOk').onclick=()=>{$('#help').hidden=true};
+
+// Export/import de partie : format versionné, compatible avec les anciennes sauvegardes.
+function exportSave(){
+  try{
+    const payload={app:'CiteNouvelle',version:1,exportedAt:new Date().toISOString(),save:{tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}};
+    const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='cite-nouvelle-sauvegarde.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast('Sauvegarde exportée. Garde ce fichier en lieu sûr.');
+  }catch(e){toast('Export impossible sur cet appareil.',3200)}
+}
+function importSave(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(String(reader.result||''));
+      const data=parsed&&parsed.save?parsed.save:parsed;
+      if(!data||!Array.isArray(data.tile)||data.tile.length!==NN||
+         !Array.isArray(data.lvl)||data.lvl.length!==NN||
+         !Array.isArray(data.vari)||data.vari.length!==NN||
+         !Array.isArray(data.water)||data.water.length!==NN||
+         !data.S||typeof data.S!=='object')throw new Error('invalid');
+      tile.set(data.tile);lvl.set(data.lvl);vari.set(data.vari);water.set(data.water);
+      Object.assign(S,data.S);
+      analyze();cars.length=0;info=-1;$('#info').hidden=true;dirty3=true;hud();save();
+      $('#menuModal').hidden=true;toast('Sauvegarde importée avec succès !',3500);
+    }catch(e){toast('Fichier invalide ou incompatible. Ta partie actuelle est conservée.',4000)}
+    $('#saveFile').value='';
+  };
+  reader.onerror=()=>toast('Impossible de lire ce fichier.',3200);
+  reader.readAsText(file);
+}
+$('#mExport').onclick=exportSave;
+$('#mImport').onclick=()=>$('#saveFile').click();
+$('#saveFile').onchange=e=>importSave(e.target.files&&e.target.files[0]);
 
 /* ---------- Sauvegarde ---------- */
 function save(){try{localStorage.setItem(KEY,JSON.stringify({version:2,tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}))}catch(e){toast('Sauvegarde impossible : espace de stockage insuffisant.',3500)}}
