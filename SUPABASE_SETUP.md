@@ -1,21 +1,28 @@
 # Connexion Supabase — Cité Nouvelle
 
-Le code actuel conserve encore les comptes et les sauvegardes dans le stockage local du téléphone. Le schéma de base de données préparé ici est le point de départ pour les comptes en ligne et la synchronisation.
+## Configuration déjà ajoutée au code
 
-## Mise en place
+Le client Supabase est intégré dans `index.html` avec le Project URL déduit du Project Reference fourni et la clé publique publishable. L'application utilise l'authentification e-mail/mot de passe et synchronise la sauvegarde de la ville dans `city_saves`.
 
-1. Créer un projet sur https://supabase.com/dashboard.
-2. Ouvrir **SQL Editor**, coller le contenu de [supabase/schema.sql](./supabase/schema.sql), puis exécuter le script.
-3. Dans **Project Settings → API**, récupérer l'URL du projet et la clé publique **anon** (ou **publishable**).
-4. Ne jamais mettre la clé **service_role** dans l'application, le dépôt ou un APK.
+La clé publishable est conçue pour être utilisée côté application. Aucune clé `service_role` n'est utilisée.
 
-## Tables
+## Étape indispensable dans le tableau de bord
 
-- `player_profiles` : nom public associé à l'utilisateur authentifié.
-- `city_saves` : sauvegarde JSON de la ville, une ligne par utilisateur.
+1. Ouvrir le projet Supabase correspondant à `lspyggjdspnsuvljrrav`.
+2. Ouvrir **SQL Editor**.
+3. Coller tout le contenu de [supabase/schema.sql](./supabase/schema.sql).
+4. Exécuter le script. Il crée les tables `player_profiles` et `city_saves`, active RLS et limite l'accès aux données de chaque compte.
+5. Dans **Authentication → Providers → Email**, vérifier que le fournisseur e-mail est activé.
 
-La sécurité au niveau des lignes (RLS) est activée : chaque utilisateur authentifié ne peut lire et modifier que ses propres données.
+Si la confirmation d'e-mail est activée, l'inscription affiche un message demandant de confirmer l'adresse avant la première connexion. Il faut utiliser une adresse e-mail à laquelle l'utilisateur a accès.
 
-## État de l'intégration
+## Fonctionnement
 
-Ce commit prépare uniquement le schéma SQL. Il ne crée pas le projet Supabase, ne déploie pas le schéma et ne remplace pas encore l'authentification locale dans `index.html`. Ces étapes nécessitent l'URL et la clé publique du projet, puis une compilation et un test sur Android.
+- Identifiant public : 3 à 18 lettres, chiffres ou underscores.
+- Authentification : adresse e-mail et mot de passe (8 caractères minimum).
+- Sauvegarde : stockage local immédiat et synchronisation cloud différée.
+- Restauration : la sauvegarde cloud est chargée après connexion ; une sauvegarde locale existante est envoyée au cloud si le compte n'a pas encore de sauvegarde distante.
+
+## Important
+
+L'intégration est commise dans le dépôt, mais elle ne sera pleinement opérationnelle qu'après exécution du SQL dans le projet Supabase et test d'une inscription/connexion réelle. Les anciens profils locaux ne deviennent pas automatiquement des comptes Supabase : il faut créer un compte en ligne avec une adresse e-mail, puis la sauvegarde locale correspondante peut être importée si elle est encore présente sur l'appareil.
