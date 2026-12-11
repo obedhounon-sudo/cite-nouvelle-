@@ -86,3 +86,8 @@ La mairie peut choisir une orientation équilibrée, écologique, commerciale ou
 - Les mots de passe sont dérivés avec PBKDF2-SHA-256 et un sel unique ; ils ne sont pas enregistrés en clair.
 - Chaque profil possède sa propre sauvegarde locale et peut se déconnecter depuis le menu.
 - **Limite :** le jeu reste une application statique sans serveur. Les profils restent sur le navigateur et l'appareil utilisés ; la connexion depuis un autre téléphone et la synchronisation en ligne nécessiteront un service d'authentification et une base de données hébergés.
+
+
+### Carte des quartiers
+- Un sixième calque colore la carte en quatre secteurs (nord-ouest, nord-est, sud-ouest et sud-est).
+- Les couleurs facilitent le repérage visuel des zones, en complément des statistiques par quartier du rapport municipal.
