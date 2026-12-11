@@ -497,8 +497,7 @@ function step(){
   const tR=clamp((jobs-pop*.55+40)/(80+pop*.25)-taxAdj,-1,1);
   const tC=clamp((pop*.22-S.jc+15)/(40+pop*.08)-taxAdj,-1,1);
   const tI=clamp((pop*.33-S.ji+30)/(50+pop*.1)-taxAdj,-1,1);
-  S.dR=S.dR*.65+tR*.35;S.dC=S.dC*.65+tC*.35;S.dI=S.dI*.65+tI*.35;
-  let zones=0,plants=0,roads=0,parks=0,unpowered=0,noroad=0;
+  S.dR=S.dR*.65+tR*.35;S.dC=S.dC*.65+tC*.35;S.dI=S.dI*.65+tI*.35;  let zones=0,plants=0,roads=0,parks=0,unpowered=0,noroad=0;
   for(let i=0;i<NN;i++){
     const t=tile[i];
     if(t===ROAD)roads++;else if(t===PLANT)plants++;else if(t===PARK)parks++;
@@ -997,8 +996,7 @@ function drawZone(t,gx,gy,i,t0){
       BX(.6,.26,.76,.42,26,31,'#9aa3a8');BX(.24,.5,.36,.62,26,29,'#9aa3a8');
     } else {
       const tc=['#d9d2c5','#c3cfd8','#dcc5b3','#cfc6d6'][v],H1=36+v*7;
-      BX(.08,.08,.92,.92,0,9,'#bdb6aa');
-      FAC(.08,.08,.92,.92,2,8,5,1,sd,'#6f8da3');
+      BX(.08,.08,.92,.92,0,9,'#bdb6aa');      FAC(.08,.08,.92,.92,2,8,5,1,sd,'#6f8da3');
       BX(.2,.2,.8,.8,9,9+H1,tc);
       FAC(.2,.2,.8,.8,12,7+H1,5,Math.round(H1/6),sd+1,'#5f7f98');gloss(.2,.2,.8,.8,12,7+H1);
       BX(.3,.3,.7,.7,9+H1,27+H1,['#cdc5b6','#b3c1cc','#ccb39f','#bfb5c9'][v]);
@@ -1497,8 +1495,7 @@ function openReport(){
   $('#menuModal').hidden=true;$('#reportModal').hidden=false;
 }
 $('#mReport').onclick=openReport;
-$('#takeLoan').onclick=()=>{
-  const cap=Math.max(5000,Math.min(50000,5000+S.pop*2)),amount=5000;
+$('#takeLoan').onclick=()=>{  const cap=Math.max(5000,Math.min(50000,5000+S.pop*2)),amount=5000;
   if((S.debt||0)+amount>cap){toast('Plafond de crédit atteint.');return}
   S.debt=(S.debt||0)+amount;S.money+=amount;save();hud();toast('Prêt municipal accordé : +'+mny(amount)+'.');sfx('ok');
 };
@@ -1624,27 +1621,37 @@ async function authenticate(create){
   }
 }
 $('#accountGuest').onclick=()=>{
-  authUser=null;
-  activeAccount='Invité';
-  KEY='cite-nouvelle-v1';
-  const hasSave=load();
-  if(!hasSave){
-    generate();
-    analyze();
-    center();
-    hud();
-    save();
-    $('#help').hidden=false;
-  }else{
-    analyze();
-    center();
-    hud();
+  try{
+    authUser=null;
+    activeAccount='Invité';
+    KEY='cite-nouvelle-v1';
+    const hasSave=load();
+    if(!hasSave){
+      generate();
+      analyze();
+      center();
+      hud();
+      save();
+    }else{
+      analyze();
+      center();
+      hud();
+    }
+    gameReady=true;
+    S.speed=1;
+    $('#activeAccountLabel').textContent='Invité';
+    $('#accountGate').hidden=true;
+    $('#help').hidden=true;
+    $('#menuModal').hidden=true;
+    $('#reportModal').hidden=true;
+    $('#confirmNew').hidden=true;
+    $('#accountPassword').value='';
+    accountMessage('Mode invité activé. Ta progression reste sur cet appareil.');
+    toast('Partie lancée en mode invité. La sauvegarde reste sur cet appareil.',3500);
+  }catch(e){
+    console.error('Démarrage du mode invité:',e);
+    accountMessage('Impossible de démarrer le mode invité : '+(e&&e.message?e.message:'erreur technique'),true);
   }
-  gameReady=true;
-  $('#activeAccountLabel').textContent='Invité';
-  $('#accountGate').hidden=true;
-  $('#accountPassword').value='';
-  accountMessage('Mode invité activé. Ta progression reste sur cet appareil.');
 };
 $('#accountPassword').addEventListener('keydown',e=>{if(e.key==='Enter')authenticate(false)});
 $('#mLogout').onclick=async()=>{
@@ -1997,8 +2004,7 @@ void main(){
     float h=fract(sin(dot(id+floor(vW.x+vW.z)*.37,vec2(12.9898,78.233)))*43758.5453);
     vec3 glass=mix(vec3(.3,.42,.55),uSky*.95,.35);
     float lit=step(.5,h)*uNight*step(m,1.25);
-    alb=mix(alb,glass,win);
-    emis=win*lit*vec3(1.,.8,.45)*1.1;
+    alb=mix(alb,glass,win);    emis=win*lit*vec3(1.,.8,.45)*1.1;
     alb*=1.-win*lit*.6;
   }
   if(m>1.75&&m<2.5){
@@ -2272,7 +2278,7 @@ resize();
 $('#accountGate').hidden=false;
 {let pref=null;try{pref=localStorage.getItem('cite-3d')}catch(_){}
   if(pref!=='0')set3D(true,true);else $('#mView').textContent='Vue 3D : désactivée'}
-new ResizeObserver(()=>{const ow=W,oh=H;resize();camX+=(W-ow)/2;camY+=(H-oh)/2}).observe(cv);
+if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>{const ow=W,oh=H;resize();camX+=(W-ow)/2;camY+=(H-oh)/2}).observe(cv)}else{window.addEventListener('resize',()=>{const ow=W,oh=H;resize();camX+=(W-ow)/2;camY+=(H-oh)/2})}
 
 /* ---------- Unity Ads Android ---------- */
 const CITE_NOUVELLE_UNITY_ADS = { gameId: '800433452', rewardedPlacement: 'Rewarded_Android', testMode: false };
