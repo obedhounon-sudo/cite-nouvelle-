@@ -215,6 +215,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
           <button class="btn alt" id="mImport">Importer une sauvegarde</button>
           <input id="saveFile" type="file" accept="application/json,.json" hidden>
 
+          <button class="btn alt" id="watchRewardAd">🎁 Regarder une pub pour gagner 1 000 F</button>
           <button class="btn alt" id="mNew">Nouvelle ville</button>
           <button class="btn" id="mClose">Reprendre</button>
         </div>
@@ -1539,7 +1540,7 @@ async function authenticate(create){
       }
       if(!migrated){generate();$('#help').hidden=false}
     }
-    analyze();center();hud();gameReady=true;
+    analyze();center();hud();gameReady=true;unityAdsInit();
     $('#activeAccountLabel').textContent=profiles[key].name;
     $('#accountGate').hidden=true;$('#accountPassword').value='';
   }catch(e){accountMessage(e.message||'Impossible de vérifier ce profil.',true)}
@@ -2172,6 +2173,44 @@ $('#accountGate').hidden=false;
 {let pref=null;try{pref=localStorage.getItem('cite-3d')}catch(_){}
   if(pref!=='0')set3D(true,true);else $('#mView').textContent='Vue 3D : désactivée'}
 new ResizeObserver(()=>{const ow=W,oh=H;resize();camX+=(W-ow)/2;camY+=(H-oh)/2}).observe(cv);
+
+/* ---------- Unity Ads Android ---------- */
+const CITE_NOUVELLE_UNITY_ADS = { gameId: '800433452', rewardedPlacement: 'Rewarded_Android', testMode: false };
+let citeUnityPlugin = null, citeUnityReady = false, citeUnityBusy = false;
+function unityAdsPlugin(){
+  try{
+    const C=window.Capacitor;
+    if(!C || (C.isNativePlatform && !C.isNativePlatform())) return null;
+    citeUnityPlugin=(C.Plugins && C.Plugins.UnityAds) || (C.registerPlugin ? C.registerPlugin('UnityAds') : null);
+    return citeUnityPlugin;
+  }catch(e){return null}
+}
+function unityAdsInit(){
+  const p=unityAdsPlugin();
+  if(!p || citeUnityReady) return Promise.resolve(false);
+  return p.init({gameId:CITE_NOUVELLE_UNITY_ADS.gameId,test:CITE_NOUVELLE_UNITY_ADS.testMode})
+    .then(()=>{citeUnityReady=true;return true;})
+    .catch(()=>false);
+}
+const rewardAdButton=$('#watchRewardAd');
+if(rewardAdButton){
+  rewardAdButton.onclick=async()=>{
+    const p=unityAdsPlugin();
+    if(!p){toast('Les publicités sont disponibles dans la version Android.');return}
+    if(citeUnityBusy)return;
+    citeUnityBusy=true;rewardAdButton.disabled=true;
+    try{
+      const ready=citeUnityReady || await unityAdsInit();
+      if(!ready) throw new Error('Initialisation Unity Ads impossible');
+      const result=await p.showAd({placement:CITE_NOUVELLE_UNITY_ADS.rewardedPlacement});
+      if(result && result.completed){
+        S.money+=1000;hud();save();toast('Merci ! 1 000 F ajoutés à la trésorerie.');
+      }else toast('La publicité n’a pas été terminée : aucune récompense attribuée.');
+    }catch(e){toast('Publicité indisponible pour le moment. Réessaie plus tard.');}
+    finally{citeUnityBusy=false;rewardAdButton.disabled=false;}
+  };
+}
+
 requestAnimationFrame(frame);
 })();
 </script>
