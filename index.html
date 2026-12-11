@@ -219,7 +219,7 @@ const MONTHS=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.
 const KEY='cite-nouvelle-v1';
 
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
-let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN);
+let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN), traffic=new Float32Array(NN);
 let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment'};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
 let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
@@ -349,6 +349,19 @@ function analyze(){
   let pop=0,jc=0,ji=0;
   for(let i=0;i<NN;i++){const t=tile[i];if(t===RZ)pop+=POP[lvl[i]];else if(t===CZ)jc+=JC[lvl[i]];else if(t===IZ)ji+=JI[lvl[i]]}
   S.pop=pop;S.jc=jc;S.ji=ji;
+  traffic.fill(0);
+  for(let i=0;i<NN;i++)if(tile[i]===ROAD){
+    const x=i%N,y=(i/N)|0;let demand=0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+      const dist=Math.abs(dx)+Math.abs(dy),X=x+dx,Y=y+dy;
+      if(dist===0||dist>2||X<0||Y<0||X>=N||Y>=N)continue;
+      const j=Y*N+X,t=tile[j];
+      if(t===RZ)demand+=POP[lvl[j]]*.42*(3-dist)/3;
+      else if(t===CZ)demand+=JC[lvl[j]]*.55*(3-dist)/3;
+      else if(t===IZ)demand+=JI[lvl[j]]*.62*(3-dist)/3;
+    }
+    traffic[i]=clamp(demand/95,0,1);
+  }
   let happyTotal=0,happyWeight=0;
   for(let i=0;i<NN;i++){
     const t=tile[i];
@@ -356,8 +369,16 @@ function analyze(){
     const service=clamp(cop[i]*11,0,16)+clamp(fir[i]*7,0,10)+clamp(sch[i]*8,0,12);
     const green=clamp((value[i]-25)*.35,-8,12);
     const accessPenalty=access[i]?0:12,powerPenalty=powered[i]?0:14;
+    let localTraffic=0,trafficTiles=0;
+    const x=i%N,y=(i/N)|0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+      if(Math.abs(dx)+Math.abs(dy)>2)continue;
+      const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;
+      const j=Y*N+X;if(tile[j]===ROAD){localTraffic+=traffic[j];trafficTiles++}
+    }
+    const trafficPenalty=trafficTiles?localTraffic/trafficTiles*18:0;
     const taxPenalty=Math.max(0,S.tax-8)*3.2;
-    mood[i]=clamp(70+service+green-poll[i]*.7-accessPenalty-powerPenalty-taxPenalty+Math.max(0,7-S.tax)*1.1,0,100);
+    mood[i]=clamp(70+service+green-poll[i]*.7-accessPenalty-powerPenalty-taxPenalty-trafficPenalty+Math.max(0,7-S.tax)*1.1,0,100);
     if(t===RZ){const w=Math.max(1,POP[lvl[i]]);happyTotal+=mood[i]*w;happyWeight+=w}
   }
   S.happy=happyWeight?Math.round(happyTotal/happyWeight):70;
@@ -1023,9 +1044,11 @@ function drawTile(gx,gy,t0,pass){
         if(conducts(t))diamond(CX,CY,1,powered[i]?'rgba(255,201,77,.6)':'rgba(255,90,80,.6)');
       } else if(overlay===2) {
         const p=Math.min(poll[i]/40,.8);if(p>.02)diamond(CX,CY,1,'rgba(120,60,20,'+p.toFixed(2)+')');
-      } else {
+      } else if(overlay===3) {
         const m=mood[i],color=m<40?'rgba(239,75,65,.62)':m<65?'rgba(245,190,65,.58)':'rgba(65,190,115,.58)';
         diamond(CX,CY,1,color);
+      } else if(t===ROAD&&traffic[i]>.02) {
+        const v=traffic[i];diamond(CX,CY,1,v>.72?'rgba(239,65,65,.78)':v>.4?'rgba(245,175,55,.72)':'rgba(80,190,130,.58)');
       }
       if(t===ROAD)diamond(CX,CY,.35,'#4b5157');
       else if(isZone(t)||t>=PLANT)diamond(CX,CY,.5,null,ZCOL[t]||(t===PLANT?'#ccc':'#3f9a5c'),2);
@@ -1214,8 +1237,8 @@ $('#zout').onclick=()=>zoomAt(W/2,H/2,Z/1.25);
 $('#paint').onclick=()=>{paint=!paint;$('#paint').classList.toggle('on',paint);toast(paint?'Mode tracé : glisse pour poser une ligne de routes ou une zone entière.':'Mode déplacement : glisse pour bouger la carte.')};
 $('#paint').classList.add('on');
 $('#undo').onclick=undo;
-const LAYERS=['','Calque : électricité','Calque : pollution','Calque : bonheur des habitants'];
-$('#layer').onclick=()=>{overlay=(overlay+1)%4;$('#layer').classList.toggle('on',overlay>0);const lt=$('#layerTag');lt.hidden=!overlay;lt.textContent=LAYERS[overlay]};
+const LAYERS=['','Calque : électricité','Calque : pollution','Calque : bonheur des habitants','Calque : circulation'];
+$('#layer').onclick=()=>{overlay=(overlay+1)%5;$('#layer').classList.toggle('on',overlay>0);const lt=$('#layerTag');lt.hidden=!overlay;lt.textContent=LAYERS[overlay]};
 $('#menu').onclick=()=>{$('#menuModal').hidden=false};
 $('#mClose').onclick=()=>{$('#menuModal').hidden=true};
 $('#mView').onclick=()=>{set3D(!mode3d)};
@@ -1816,7 +1839,8 @@ function overlay3D(t0){
       const t=tile[i];let f=null;
       if(overlay===1){if(conducts(t))f=powered[i]?'rgba(255,201,77,.55)':'rgba(255,90,80,.55)'}
       else if(overlay===2){const p=Math.min(poll[i]/40,.8);if(p>.02)f='rgba(150,70,20,'+p.toFixed(2)+')'}
-      else{const m=mood[i];f=m<40?'rgba(239,75,65,.55)':m<65?'rgba(245,190,65,.5)':'rgba(65,190,115,.5)'}
+      else if(overlay===3){const m=mood[i];f=m<40?'rgba(239,75,65,.55)':m<65?'rgba(245,190,65,.5)':'rgba(65,190,115,.5)'}
+      else if(t===ROAD&&traffic[i]>.02){const v=traffic[i];f=v>.72?'rgba(239,65,65,.72)':v>.4?'rgba(245,175,55,.68)':'rgba(80,190,130,.52)'}
       if(f){const P=tilePoly(i,.08);if(P){polyPath(P);ctx.fillStyle=f;ctx.fill()}}
     }
   }
