@@ -62,6 +62,8 @@ header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8p
 #toast.show{opacity:1}
 #layerTag{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:rgba(19,35,42,.88);padding:5px 8px;border-radius:6px;border:1px solid var(--line)}
 #dragInfo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(19,35,42,.95);border:1px solid var(--accent);padding:7px 14px;border-radius:999px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;text-align-last:center;font-family:inherit}
+.goal{font-size:11.5px;font-weight:500;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #info{position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:10px;width:min(260px,calc(100% - 80px));background:rgba(19,35,42,.96);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
 #info h3{margin:0 0 6px;font-family:var(--fd);font-size:13px;font-weight:400;color:var(--accent);text-wrap:balance}
 #info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0}
@@ -121,6 +123,7 @@ header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8p
       <span class="spacer"></span>
       <span class="flow">Bilan <b id="flow">0 F</b>/mois</span>
     </div>
+    <div class="goal" id="goal"></div>
   </header>
 
   <div id="mapwrap">
@@ -141,7 +144,7 @@ header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8p
     <div class="modal" id="help" hidden>
       <div class="card">
         <h2>Bienvenue, maire !</h2>
-        <p>Un terrain vierge, une rivière et 20 000 F. À toi de bâtir une ville.</p>
+        <p>Un terrain vierge, une rivière et un petit budget. À toi de bâtir une ville.</p>
         <ol>
           <li>Pose une <b>centrale</b> : sans électricité, rien ne pousse.</li>
           <li>Trace des <b>routes</b> reliées à la centrale.</li>
@@ -158,6 +161,8 @@ header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8p
         <h2>Menu</h2>
         <p>La partie est sauvegardée automatiquement sur cet appareil chaque mois.</p>
         <div class="btns" style="flex-direction:column">
+          <select class="btn alt" id="mCur" aria-label="Devise"></select>
+          <button class="btn alt" id="mSound">Son : activé</button>
           <button class="btn alt" id="mCycle">Jour et nuit : activé</button>
           <button class="btn alt" id="mHelp">Comment jouer</button>
           <button class="btn alt" id="mNew">Nouvelle ville</button>
@@ -186,16 +191,51 @@ header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8p
 const $=s=>document.querySelector(s);
 const cv=$('#map'), ctx=cv.getContext('2d');
 const N=40, NN=N*N;
-const E=0,TREE=1,ROAD=2,RZ=3,CZ=4,IZ=5,PLANT=6,PARK=7;
-const PLANT_CAP=260;
+const E=0,TREE=1,ROAD=2,RZ=3,CZ=4,IZ=5,PLANT=6,PARK=7,POLICE=8,FIRE=9,SCHOOL=10,SOLAR=11;
+const PLANT_CAP=260,SOLAR_CAP=110;
 const POP=[0,12,35,120], JC=[0,8,24,70], JI=[0,12,30,80];
 const MONTHS=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
 const KEY='cite-nouvelle-v1';
 
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN);
-let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0};
+let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
+let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
+const fireFx=new Map();
+let curSym=(()=>{try{return localStorage.getItem('cite-devise')||'F'}catch(e){return 'F'}})();
+let soundOn=(()=>{try{return localStorage.getItem('cite-son')!=='0'}catch(e){return true}})();
+let AC=null;
+function sfx(k){
+  if(!soundOn)return;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime;
+    const seq={build:[[520,0,.07],[780,.06,.09]],bad:[[190,0,.15]],undo:[[600,0,.06],[420,.05,.08]],ok:[[523,0,.1],[659,.09,.1],[784,.18,.2]]}[k]||[];
+    for(const q of seq){
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type=k==='bad'?'sawtooth':'triangle';o.frequency.value=q[0];
+      g.gain.setValueAtTime(.0001,t+q[1]);g.gain.exponentialRampToValueAtTime(.07,t+q[1]+.01);g.gain.exponentialRampToValueAtTime(.0001,t+q[1]+q[2]);
+      o.connect(g);g.connect(AC.destination);o.start(t+q[1]);o.stop(t+q[1]+q[2]+.02);
+    }
+  }catch(e){}
+}
+const GOALS=[
+  {t:'Atteindre 50 habitants',ok:()=>S.pop>=50,r:1500},
+  {t:'Construire une caserne de pompiers',ok:()=>cnt[FIRE]>=1,r:1000},
+  {t:'Atteindre 300 habitants',ok:()=>S.pop>=300,r:3000},
+  {t:'Construire un commissariat et une école',ok:()=>cnt[POLICE]>=1&&cnt[SCHOOL]>=1,r:2500},
+  {t:'Avoir 2 parcs',ok:()=>cnt[PARK]>=2,r:1500},
+  {t:'Atteindre 1 000 habitants',ok:()=>S.pop>=1000,r:5000},
+  {t:'Construire une centrale solaire',ok:()=>cnt[SOLAR]>=1,r:2000},
+  {t:'Atteindre 4 000 habitants',ok:()=>S.pop>=4000,r:12000},
+  {t:'Atteindre 12 000 habitants',ok:()=>S.pop>=12000,r:30000}
+];
+function checkGoal(){
+  const g=GOALS[S.goal||0];
+  if(g&&g.ok()){S.money+=g.r;S.goal=(S.goal||0)+1;toast('Objectif atteint : '+g.t+' ! +'+mny(g.r),4200);sfx('ok');hud()}
+}
 
 const TOOLS=[
  {id:'inspect',n:'Inspecter',c:0,svg:'<svg viewBox="0 0 24 24" fill="none" stroke="#cfe0dc" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>'},
@@ -204,11 +244,15 @@ const TOOLS=[
  {id:'c',n:'Commerce',c:50,t:CZ,svg:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" fill="#4aa3e8"/><rect x="4" y="9" width="16" height="3" fill="#ecf3f0"/><rect x="7" y="14" width="3" height="3" fill="#1c323c"/><rect x="14" y="14" width="3" height="3" fill="#1c323c"/></svg>'},
  {id:'i',n:'Industrie',c:50,t:IZ,svg:'<svg viewBox="0 0 24 24"><path d="M3 20V11l5 3v-3l5 3v-3l5 3V4h3v16z" fill="#e8a23a"/></svg>'},
  {id:'plant',n:'Centrale',c:3000,t:PLANT,svg:'<svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="#ffc94d"/></svg>'},
+ {id:'solar',n:'Solaire',c:1200,t:SOLAR,svg:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="11" rx="1" fill="#1e3f7a"/><path d="M3 13.5h18M9 8v11M15 8v11" stroke="#9fc0ff" stroke-width="1"/><circle cx="19" cy="4" r="2.4" fill="#ffc94d"/></svg>'},
  {id:'park',n:'Parc',c:80,t:PARK,svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6" fill="#3f9a5c"/><rect x="11" y="14" width="2" height="7" fill="#8a6a45"/></svg>'},
+ {id:'police',n:'Police',c:700,t:POLICE,svg:'<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#2f5fa8"/><path d="M12 7l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#ffd84d"/></svg>'},
+ {id:'fire',n:'Pompiers',c:700,t:FIRE,svg:'<svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill="#e8553f"/><path d="M12 12c1 2 2.5 2.5 2.5 4.5a2.5 2.5 0 01-5 0c0-1.5 1.5-2.5 2.5-4.5z" fill="#ffd24a"/></svg>'},
+ {id:'school',n:'École',c:600,t:SCHOOL,svg:'<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="#e8c46a"/><path d="M6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5l-6 3z" fill="#b5503a"/><path d="M22 9v6" stroke="#e8c46a" stroke-width="1.6"/></svg>'},
  {id:'bull',n:'Démolir',c:5,svg:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff6b5e" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'},
 ];
-const COST={[ROAD]:10,[RZ]:50,[CZ]:50,[IZ]:50,[PLANT]:3000,[PARK]:80};
-const NAMES={[E]:'Terrain libre',[TREE]:'Forêt',[ROAD]:'Route',[RZ]:'Zone résidentielle',[CZ]:'Zone commerciale',[IZ]:'Zone industrielle',[PLANT]:'Centrale électrique',[PARK]:'Parc'};
+const COST={[ROAD]:10,[RZ]:50,[CZ]:50,[IZ]:50,[PLANT]:3000,[PARK]:80,[SOLAR]:1200,[POLICE]:700,[FIRE]:700,[SCHOOL]:600};
+const NAMES={[E]:'Terrain libre',[TREE]:'Forêt',[ROAD]:'Route',[RZ]:'Zone résidentielle',[CZ]:'Zone commerciale',[IZ]:'Zone industrielle',[PLANT]:'Centrale électrique',[PARK]:'Parc',[SOLAR]:'Centrale solaire',[POLICE]:'Commissariat',[FIRE]:'Caserne de pompiers',[SCHOOL]:'École'};
 
 /* ---------- Terrain ---------- */
 const rnd=n=>Math.floor(Math.random()*n);
@@ -232,7 +276,7 @@ function generate(){
     }
   }
   for(let i=0;i<NN;i++)vari[i]=rnd(4);
-  S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0};
+  S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0};
 }
 
 /* ---------- Simulation ---------- */
@@ -250,7 +294,7 @@ function analyze(){
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const i=y*N+x,t=tile[i];
     if(t===ROAD)roadCount++;
-    if(isZone(t)||t===PLANT||t===PARK){
+    if(isZone(t)||t>=PLANT){
       search:for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
         if(Math.abs(dx)+Math.abs(dy)>2)continue;
         const X=x+dx,Y=y+dy; if(X<0||Y<0||X>=N||Y>=N)continue;
@@ -266,7 +310,7 @@ function analyze(){
   for(let i=0;i<NN;i++){if(poll[i]<0)poll[i]=0;value[i]-=poll[i]*.7}
   // électricité : propagation depuis les centrales à travers tout ce qui est construit
   let cap=0;const q=[];
-  for(let i=0;i<NN;i++)if(tile[i]===PLANT){cap+=PLANT_CAP;powered[i]=1;q.push(i)}
+  for(let i=0;i<NN;i++){const tt=tile[i];if(tt===PLANT||tt===SOLAR){cap+=tt===PLANT?PLANT_CAP:SOLAR_CAP;powered[i]=1;q.push(i)}}
   let used=q.length,h=0;
   while(h<q.length&&used<cap){
     const i=q[h++],x=i%N,y=(i/N)|0;
@@ -275,6 +319,11 @@ function analyze(){
       if(j<0||powered[j]||!conducts(tile[j]))continue;
       powered[j]=1;used++;q.push(j);if(used>=cap)break;
     }
+  }
+  cop.fill(0);fir.fill(0);sch.fill(0);cnt.fill(0);
+  for(let i=0;i<NN;i++){
+    const t=tile[i];cnt[t]++;
+    if((t===POLICE||t===FIRE||t===SCHOOL)&&powered[i]&&access[i])spread(t===POLICE?cop:t===FIRE?fir:sch,i%N,(i/N)|0,1.6,t===SCHOOL?8:7);
   }
   let pop=0,jc=0,ji=0;
   for(let i=0;i<NN;i++){const t=tile[i];if(t===RZ)pop+=POP[lvl[i]];else if(t===CZ)jc+=JC[lvl[i]];else if(t===IZ)ji+=JI[lvl[i]]}
@@ -301,16 +350,27 @@ function step(){
     else if(t===CZ)des=.6+(value[i]-25)/70;
     else des=.8;
     if(lvl[i]>=2&&t!==IZ)des*=clamp((value[i]-12)/30,0,1);
+    if(t===RZ)des+=clamp(sch[i],0,1)*.2;
+    if(t!==IZ&&cop[i]<.05)des*=.85;
     des=clamp(des,.05,1.3);
     const r=Math.random();
     if(ok&&d>0&&lvl[i]<3&&r<d*.3*des){lvl[i]++;vari[i]=rnd(4)}
     else if(lvl[i]>0&&((!ok&&r<.1)||(d<-.35&&r<(-d-.35)*.15)||(t===RZ&&poll[i]>38&&r<.05)))lvl[i]--;
   }
+  if(S.month>10&&S.pop>80&&Math.random()<.07){
+    const cand=[];for(let i=0;i<NN;i++)if(isZone(tile[i])&&lvl[i]>0)cand.push(i);
+    if(cand.length){
+      const i=cand[rnd(cand.length)];
+      if(fir[i]>.05){toast('Les pompiers ont éteint un incendie.');sfx('ok')}
+      else{lvl[i]=Math.max(0,lvl[i]-2);fireFx.set(i,performance.now()+6000);toast('Incendie ! Un bâtiment est endommagé. Construis une caserne de pompiers.',3800);sfx('bad')}
+    }
+  }
   analyze();
   S.inc=Math.round((S.pop*.9+(S.jc+S.ji)*.7)*S.tax/100*1.4);
-  S.exp=Math.round(roads*.2+plants*25+parks*1.5);
+  S.exp=Math.round(roads*.2+plants*25+parks*1.5+cnt[POLICE]*40+cnt[FIRE]*35+cnt[SCHOOL]*45+cnt[SOLAR]*6);
   S.money+=S.inc-S.exp;
   S.month++;
+  checkGoal();
   // conseils et paliers
   if(zones>0&&plants===0&&S.month%4===1)toast('Tes zones attendent l’électricité : construis une centrale.');
   else if(noroad>0&&S.month%6===2)toast('Certaines zones sont trop loin d’une route.');
@@ -357,38 +417,40 @@ function commitPlan(list,id){
   for(const i of list){
     const c=buildCost(i,id);
     if(c===-2)continue;
-    if(c<0){if(list.length===1)toast(ERR[c]);continue}
-    if(S.money-spent<c){broke=true;if(list.length===1)toast('Pas assez d’argent ('+fmt(c)+' F).');break}
+    if(c<0){if(list.length===1){toast(ERR[c]);sfx('bad')}continue}
+    if(S.money-spent<c){broke=true;if(list.length===1){toast('Pas assez d’argent ('+mny(c)+').');sfx('bad')}break}
     spent+=c;ch.push({i,t:tile[i],l:lvl[i],v:vari[i]});place(i,id);n++;
   }
   if(n){
     S.money-=spent;undoStack.push({ch,spent});if(undoStack.length>20)undoStack.shift();
-    analyze();hud();if(info>=0)showInfo();
-    if(list.length>1)toast(n+' case'+(n>1?'s':'')+' · '+fmt(spent)+' F'+(broke?' · fonds épuisés':''));
+    analyze();hud();if(info>=0)showInfo();sfx('build');checkGoal();
+    if(list.length>1)toast(n+' case'+(n>1?'s':'')+' · '+mny(spent)+(broke?' · fonds épuisés':''));
   } else if(list.length>1){toast(broke?'Fonds insuffisants.':'Rien à construire ici.')}
 }
 function undo(){
   const u=undoStack.pop();if(!u){toast('Rien à annuler.');return}
   for(const c of u.ch){tile[c.i]=c.t;lvl[c.i]=c.l;vari[c.i]=c.v}
-  S.money+=u.spent;analyze();hud();if(info>=0)showInfo();toast('Annulé.');
+  S.money+=u.spent;analyze();hud();if(info>=0)showInfo();toast('Annulé.');sfx('undo');
 }
 
 /* ---------- HUD ---------- */
 const fmt=n=>Math.round(n).toLocaleString('fr-FR');
+const mny=n=>fmt(n)+' '+curSym;
 function setBar(el,d){
   const h=Math.abs(d)*50;
   el.style.height=h+'%';
   if(d>=0){el.style.top=(50-h)+'%';el.style.bottom='auto'}else{el.style.top='50%'}
 }
 function hud(){
-  $('#money').textContent=fmt(S.money)+' F';
+  $('#money').textContent=mny(S.money);
   $('#money').style.color=S.money<0?'var(--bad)':'';
   $('#pop').textContent=fmt(S.pop);
   $('#date').textContent=MONTHS[S.month%12]+' '+(2027+Math.floor(S.month/12));
   $('#tax').textContent=S.tax+' %';
   const net=S.inc-S.exp,f=$('#flow');
-  f.textContent=(net>=0?'+':'')+fmt(net)+' F';f.className=net>=0?'pos':'neg';
+  f.textContent=(net>=0?'+':'')+mny(net);f.className=net>=0?'pos':'neg';
   $('#rank').textContent=RANKS[rankOf(S.pop)][1];
+  { const g=GOALS[S.goal||0]; $('#goal').textContent=g?'Objectif : '+g.t+' (+'+mny(g.r)+')':'Tous les objectifs sont atteints, bravo !'; }
   setBar($('#bR'),S.dR);setBar($('#bC'),S.dC);setBar($('#bI'),S.dI);
   $('#bR').style.background='var(--r)';$('#bC').style.background='var(--c)';$('#bI').style.background='var(--i)';
   ['0','1','3'].forEach(s=>$('#sp'+s).classList.toggle('on',String(S.speed)===s));
@@ -406,7 +468,8 @@ function showInfo(){
     else rows.push(['Emplois',(t===CZ?JC:JI)[lvl[i]]]);
   }
   if(t>=ROAD)rows.push(['Électricité',powered[i]?'Oui':'Non']);
-  if(isZone(t)||t===PARK||t===PLANT)rows.push(['Accès route',access[i]?'Oui':'Non']);
+  if(isZone(t)||t>=PLANT)rows.push(['Accès route',access[i]?'Oui':'Non']);
+  if(isZone(t)){rows.push(['Police',cop[i]>.05?'Oui':'Non']);rows.push(['Pompiers',fir[i]>.05?'Oui':'Non']);rows.push(['École',sch[i]>.05?'Oui':'Non'])}
   rows.push(['Pollution',Math.round(poll[i])]);
   rows.push(['Valeur du terrain',Math.round(clamp(value[i],0,99))]);
   rows.push(['Position',x+' · '+y]);
@@ -795,6 +858,66 @@ function drawPlant(gx,gy,i,t0){
   smoke(t2[0],t2[1],t0,sd+1,true);smoke(t1[0],t1[1],t0,sd+3,true);
   if(!access[i]&&(t0%1000)<680)noRoad(CX,Y(.5,.5,34),7*Z);
 }
+function svcGround(t){
+  diamond(CX,CY,1.02,'#c9cac3');
+  diamond(CX,CY,.92,t===SCHOOL?'#7fc263':t===SOLAR?'#9a9f8a':'#aeb3b6');
+}
+function svcAlert(i,t0,z){
+  if((!access[i]||!powered[i])&&(t0%1000)<680){const yy=Y(.5,.5,z);!access[i]?noRoad(CX,yy,7*Z):bolt(CX,yy,7*Z)}
+}
+function drawPolice(gx,gy,i,t0){
+  const sd=gx*5+gy*11;
+  BX(.14,.2,.86,.78,0,20,'#dfe6ee','#6e7378');
+  FAC(.14,.2,.86,.78,4,18,4,1,sd,'#5f86a6');
+  Q('#2f5fa8',.14,.78,6,.86,.78,6,.86,.78,9,.14,.78,9);
+  WL(.78,.42,.58,0,8,'#27456f');
+  BX(.4,.4,.6,.58,20,25,'#2f5fa8');
+  circ(X(.5,.49),Y(.5,.49,28),2.6*Z,(t0%800)<400?'#ff5a4d':'#4d8dff');
+  svcAlert(i,t0,38);
+}
+function drawFire(gx,gy,i,t0){
+  BX(.1,.22,.9,.8,0,20,'#c9453a','#8a3a32');
+  Q('#e9e4da',.1,.8,17,.9,.8,17,.9,.8,19,.1,.8,19);
+  WL(.8,.16,.4,0,14,'#eceae4');WL(.8,.5,.74,0,14,'#eceae4');
+  for(let k=0;k<4;k++){const z=3+k*3.3;LN(.16,.8,z,.4,.8,z,'#bdbab3',1);LN(.5,.8,z,.74,.8,z,'#bdbab3',1)}
+  BX(.7,.24,.88,.42,0,42,'#b53a30');BX(.68,.22,.9,.44,42,46,'#7a2a24');
+  circ(X(.79,.33),Y(.79,.33,49),2.4*Z,(t0%900)<450?'#ffd24a':'#ff6b4d');
+  svcAlert(i,t0,56);
+}
+function drawSchool(gx,gy,i,t0){
+  const sd=gx*7+gy*3;
+  Q('#c0584a',.12,.64,0,.88,.64,0,.88,.94,0,.12,.94,0);
+  LN(.5,.64,0,.5,.94,0,'#f0e9dc',1);LN(.12,.79,0,.88,.79,0,'#f0e9dc',1);
+  BX(.1,.2,.9,.58,0,16,'#e8c46a','#9b6a44');
+  FAC(.1,.2,.9,.58,3,14,5,1,sd,'#7d9fb5');
+  WL(.58,.44,.56,0,8,'#6b4a33');
+  BX(.44,.3,.56,.42,16,30,'#d8b25a');
+  Q('#b5503a',.42,.44,30,.58,.44,30,.5,.36,38);
+  Q('#8f3e2c',.58,.44,30,.58,.28,30,.5,.36,38);
+  LN(.88,.26,16,.88,.26,36,'#dfe3e5',Math.max(1,1.3*Z));
+  Q('#2a9d5c',.88,.26,36,.88,.26,30,.88,.14,31,.88,.14,35);
+  TR(.9,.9,.6,0);
+  svcAlert(i,t0,44);
+}
+function drawSolar(gx,gy,i,t0){
+  BX(.06,.06,.94,.94,0,2,'#8e949a');
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    const u0=.11+c*.28,v0=.11+r*.28,u1=u0+.24,v1=v0+.24;
+    Q('#1e3f7a',u0,v0,6.5,u1,v0,6.5,u1,v1,2.5,u0,v1,2.5);
+    LN(u0,(v0+v1)/2,4.5,u1,(v0+v1)/2,4.5,'rgba(190,215,255,.55)',1);
+    LN((u0+u1)/2,v0,6.5,(u0+u1)/2,v1,2.5,'rgba(190,215,255,.55)',1);
+    Q('rgba(255,255,255,.2)',u0,v0,6.5,u1,v0,6.5,(u0+u1)/2+.06,(v0+v1)/2,4.5,u0,(v0+v1)/2,4.5);
+  }
+  svcAlert(i,t0,20);
+}
+function flames(t0,i){
+  if(fireFx.get(i)<performance.now()){fireFx.delete(i);return}
+  for(let k=0;k<6;k++){
+    const u=.2+((k*37)%60)/100,v=.2+((k*53)%60)/100,h=(10+4*Math.sin(t0/150+k*1.7))*Z,x=X(u,v),y=Y(u,v,6);
+    tri(x,y,3.6*Z,h*1.5,'#ff6a1c');tri(x,y,2.1*Z,h,'#ffd24a');
+  }
+  smoke(X(.5,.5),Y(.5,.5,16),t0,i,true);
+}
 function hull(P){
   P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
@@ -815,6 +938,10 @@ function shadowTile(t,gx,gy,i){
   if(t===TREE){shadowBox(.25,.25,.75,.75,14);return}
   if(t===PARK){shadowBox(.15,.15,.3,.3,16);shadowBox(.7,.15,.85,.3,15);shadowBox(.15,.7,.3,.85,15);shadowBox(.7,.7,.85,.85,16);return}
   if(t===PLANT){shadowBox(.1,.14,.5,.6,16);shadowBox(.58,.1,.68,.2,30);shadowBox(.55,.55,.89,.89,46);shadowBox(.72,.15,.98,.45,42);return}
+  if(t===POLICE){shadowBox(.14,.2,.86,.78,24);return}
+  if(t===FIRE){shadowBox(.1,.22,.9,.8,22);shadowBox(.7,.22,.88,.42,44);return}
+  if(t===SCHOOL){shadowBox(.1,.2,.9,.58,18);shadowBox(.44,.3,.56,.42,34);return}
+  if(t===SOLAR){shadowBox(.06,.06,.94,.94,6);return}
   if(!isZone(t)||!lvl[i])return;
   const L=lvl[i],v=vari[i];
   if(t===RZ){
@@ -847,13 +974,14 @@ function drawTile(gx,gy,t0,pass){
         const p=Math.min(poll[i]/40,.8);if(p>.02)diamond(CX,CY,1,'rgba(120,60,20,'+p.toFixed(2)+')');
       }
       if(t===ROAD)diamond(CX,CY,.35,'#4b5157');
-      else if(isZone(t)||t===PLANT||t===PARK)diamond(CX,CY,.5,null,ZCOL[t]||(t===PLANT?'#ccc':'#3f9a5c'),2);
+      else if(isZone(t)||t>=PLANT)diamond(CX,CY,.5,null,ZCOL[t]||(t===PLANT?'#ccc':'#3f9a5c'),2);
       return;
     }
     switch(t){
       case ROAD:drawRoad(gx,gy,i);break;
       case RZ:case CZ:case IZ:zoneGround(t,gx,gy,i);break;
       case PLANT:plantGround();break;
+      case POLICE:case FIRE:case SCHOOL:case SOLAR:svcGround(t);break;
       case PARK:parkGround();break;
     }
     return;
@@ -870,7 +998,12 @@ function drawTile(gx,gy,t0,pass){
     case RZ:case CZ:case IZ:drawZone(t,gx,gy,i,t0);break;
     case PLANT:drawPlant(gx,gy,i,t0);break;
     case PARK:drawPark();break;
+    case POLICE:drawPolice(gx,gy,i,t0);break;
+    case FIRE:drawFire(gx,gy,i,t0);break;
+    case SCHOOL:drawSchool(gx,gy,i,t0);break;
+    case SOLAR:drawSolar(gx,gy,i,t0);break;
   }
+  if(fireFx.size&&fireFx.has(i))flames(t0,i);
 }
 function draw(t0){
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -954,7 +1087,7 @@ function setPreview(){
   let cost=0,ok=0;const st=[];
   for(const i of list){const c=buildCost(i,tool);if(c>=0){cost+=c;ok++;st.push(1)}else if(c===-2)st.push(2);else st.push(0)}
   preview={list,st};
-  el.hidden=false;el.textContent=ok+' case'+(ok>1?'s':'')+' · '+fmt(cost)+' F'+(cost>S.money?' (trop cher)':'');
+  el.hidden=false;el.textContent=ok+' case'+(ok>1?'s':'')+' · '+mny(cost)+(cost>S.money?' (trop cher)':'');
   el.style.color=cost>S.money?'var(--bad)':'';
 }
 cv.addEventListener('pointerdown',e=>{
@@ -1011,7 +1144,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);zoomAt(p.x,p.y
 const tb=$('#tools');
 TOOLS.forEach(o=>{
   const b=document.createElement('button');b.className='tool';b.id='t-'+o.id;
-  b.innerHTML=o.svg+'<span class="n">'+o.n+'</span><span class="p">'+(o.c?fmt(o.c)+' F':'gratuit')+'</span>';
+  b.innerHTML=o.svg+'<span class="n">'+o.n+'</span><span class="p">'+(o.c?mny(o.c):'gratuit')+'</span>';
   b.onclick=()=>{tool=o.id;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('on',x===b));if(o.id!=='inspect'){info=-1;$('#info').hidden=true}};
   tb.appendChild(b);
 });
@@ -1029,6 +1162,13 @@ $('#layer').onclick=()=>{overlay=(overlay+1)%3;$('#layer').classList.toggle('on'
 $('#menu').onclick=()=>{$('#menuModal').hidden=false};
 $('#mClose').onclick=()=>{$('#menuModal').hidden=true};
 $('#mCycle').onclick=()=>{cycleOn=!cycleOn;$('#mCycle').textContent='Jour et nuit : '+(cycleOn?'activé':'désactivé')};
+const CURS=[['F','Franc CFA (F)'],['€','Euro (€)'],['$','Dollar ($)'],['£','Livre sterling (£)'],['₦','Naira (₦)'],['GH₵','Cedi (GH₵)'],['DH','Dirham marocain (DH)'],['CA$','Dollar canadien (CA$)']];
+$('#mCur').innerHTML=CURS.map(c=>'<option value="'+c[0]+'">'+c[1]+'</option>').join('');
+$('#mCur').value=curSym;
+function refreshPrices(){document.querySelectorAll('.tool').forEach((b,k)=>{b.querySelector('.p').textContent=TOOLS[k].c?mny(TOOLS[k].c):'gratuit'})}
+$('#mCur').onchange=e=>{curSym=e.target.value;try{localStorage.setItem('cite-devise',curSym)}catch(_){}hud();refreshPrices();toast('Devise : '+e.target.selectedOptions[0].textContent)};
+$('#mSound').textContent='Son : '+(soundOn?'activé':'désactivé');
+$('#mSound').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('cite-son',soundOn?'1':'0')}catch(_){}$('#mSound').textContent='Son : '+(soundOn?'activé':'désactivé');if(soundOn)sfx('ok')};
 $('#mHelp').onclick=()=>{$('#menuModal').hidden=true;$('#help').hidden=false};
 $('#mNew').onclick=()=>{$('#menuModal').hidden=true;$('#confirmNew').hidden=false};
 $('#cNo').onclick=()=>{$('#confirmNew').hidden=true};
@@ -1068,6 +1208,5 @@ new ResizeObserver(()=>{const ow=W,oh=H;resize();camX+=(W-ow)/2;camY+=(H-oh)/2})
 requestAnimationFrame(frame);
 })();
 </script>
-
 </body>
 </html>
