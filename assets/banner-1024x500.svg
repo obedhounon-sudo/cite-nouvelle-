@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071a2b"/><stop offset=".58" stop-color="#145064"/><stop offset="1" stop-color="#087b78"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff2b0"/><stop offset="1" stop-color="#e7a532"/></radialGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5fff6"/><stop offset="1" stop-color="#9bc5c1"/></linearGradient>
+ <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a8c1ba"/><stop offset="1" stop-color="#456d73"/></linearGradient>
+ <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff4ca"/><stop offset="1" stop-color="#f0c45f"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="1024" height="500" fill="url(#sky)"/>
+<circle cx="790" cy="115" r="145" fill="#f6d77b" opacity=".12" filter="url(#shadow)"/>
+<circle cx="790" cy="115" r="62" fill="url(#sun)"/>
+<path d="M0 300 140 220 250 280 385 190 520 280 660 205 820 285 930 215 1024 260V500H0Z" fill="#0b3444"/>
+<path d="M0 355 170 270 300 340 450 245 610 340 760 260 900 335 1024 280V500H0Z" fill="#0d4650"/>
+<g fill="url(#glass)" stroke="#eafff1" stroke-opacity=".2" stroke-width="3">
+ <path d="M575 340V180l68-37 68 37v160Z"/><path d="M700 340V125l80-44 80 44v215Z"/>
+ <path d="M855 340V205l59-32 59 32v135Z"/><path d="M470 340V240l50-28 50 28v100Z"/>
+</g>
+<g fill="#eab34c">
+ <path d="M594 195h20v27h-20zm38-21h20v27h-20zm-38 62h20v27h-20zm38-21h20v27h-20zm-38 62h20v27h-20zm38-21h20v27h-20z"/>
+ <path d="M722 135h23v31h-23zm47-27h23v31h-23zm-47 75h23v31h-23zm47-27h23v31h-23zm-47 75h23v31h-23zm47-27h23v31h-23z"/>
+ <path d="M875 218h18v25h-18zm35-20h18v25h-18zm-35 57h18v25h-18z"/>
+</g>
+<path d="M0 405 180 330 330 385 470 330 610 395 760 335 900 390 1024 340V500H0Z" fill="#11624f"/>
+<path d="M550 500 680 500 820 335 755 315Z" fill="#092638" opacity=".6"/>
+<path d="M585 500 700 500 825 340 760 325Z" fill="url(#road)"/>
+<path d="M635 500h12l125-164-12-4Z" fill="#f4d47a"/>
+<g fill="#8bdba0"><circle cx="110" cy="392" r="23"/><circle cx="150" cy="408" r="17"/><circle cx="205" cy="390" r="22"/><circle cx="950" cy="395" r="23"/><circle cx="985" cy="410" r="16/></g>
+<path d="M65 425h390" stroke="#b5e7d0" stroke-opacity=".25" stroke-width="2"/>
+<g transform="translate(72 82)">
+ <text x="0" y="0" fill="#9be0c5" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="6">BÂTISSEZ VOTRE AVENIR</text>
+ <text x="-2" y="88" fill="url(#title)" font-family="Arial,sans-serif" font-size="65" font-weight="900" letter-spacing="1">CITÉ</text>
+ <text x="-2" y="158" fill="#ffffff" font-family="Arial,sans-serif" font-size="65" font-weight="900" letter-spacing="1">NOUVELLE</text>
+ <rect x="0" y="184" width="94" height="5" rx="2.5" fill="#eab34c"/>
+ <text x="0" y="224" fill="#e2f4ed" font-family="Arial,sans-serif" font-size="21" font-weight="500">Imaginez. Construisez. Développez.</text>
+ <text x="0" y="258" fill="#a8d6c8" font-family="Arial,sans-serif" font-size="15" letter-spacing="2">VOTRE VILLE, VOS RÈGLES.</text>
+</g>
+<path d="M0 0h1024v500H0Z" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
+</svg>
