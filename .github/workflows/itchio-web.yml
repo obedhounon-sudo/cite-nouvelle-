@@ -1,0 +1,49 @@
+name: Build itch.io Web ZIP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+
+      - name: Prepare itch.io web folder
+        run: |
+          mkdir -p itch-web/assets
+          cp index.html itch-web/index.html
+          cp manifest.webmanifest itch-web/manifest.webmanifest
+          cp assets/icon.svg itch-web/assets/icon.svg
+          cp assets/icon.png itch-web/assets/icon.png
+          cp assets/banner-1024x500.png itch-web/assets/banner-1024x500.png
+          cp assets/banner-1024x500.svg itch-web/assets/banner-1024x500.svg
+          cp privacy-policy.html itch-web/privacy-policy.html
+          cat > itch-web/ITCHIO-README.txt <<'EOF'
+          CITÉ NOUVELLE — WEB BUILD FOR ITCH.IO
+
+          Upload the ZIP file to your itch.io project.
+          Set the project type to HTML.
+          Enable "This file will be played in the browser".
+          Set the viewport to 960 x 600 (or use a responsive layout).
+          The ZIP root contains index.html; do not upload a nested folder ZIP.
+          EOF
+
+      - name: Create ZIP
+        run: |
+          cd itch-web
+          zip -r ../Cite-Nouvelle-itchio-web.zip .
+
+      - name: Upload itch.io package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cite-Nouvelle-itchio-web
+          path: Cite-Nouvelle-itchio-web.zip
+          if-no-files-found: error
+          retention-days: 30
