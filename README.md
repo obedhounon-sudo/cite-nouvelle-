@@ -44,6 +44,13 @@ Le projet est actuellement contenu dans `index.html` et utilise HTML, CSS, JavaS
 - Les anciennes sauvegardes sont conservées et complétées automatiquement avec les nouvelles données de ville.
 - Le menu propose l'export et l'import de sauvegardes JSON pour transférer une partie.
 
+## Développement manuel des bâtiments
+- Sélectionne une zone résidentielle, commerciale ou industrielle pour consulter son niveau et ses caractéristiques.
+- Le bouton **Améliorer** permet de faire passer directement le bâtiment au niveau supérieur, jusqu'au niveau 3.
+- Les coûts sont progressifs : 250 F, 700 F puis 1 600 F.
+- Une amélioration exige un accès routier, une alimentation électrique et une trésorerie suffisante.
+- La population, les emplois, le bonheur et le rendu du bâtiment sont recalculés après chaque amélioration.
+
 ## Simulation des habitants
 Cité Nouvelle intègre désormais un indicateur de bonheur calculé à partir de plusieurs facteurs de la ville :
 - accès aux routes et alimentation électrique ;
