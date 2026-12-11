@@ -65,3 +65,9 @@ Le menu « Services municipaux » permet de régler sur trois niveaux quatre pol
 
 ### Orientations stratégiques
 La mairie peut choisir une orientation équilibrée, écologique, commerciale ou industrielle. Cette stratégie modifie les avantages de développement et de qualité de vie des quartiers concernés. Elle est sauvegardée avec la partie et visible dans le rapport municipal.
+
+### Banque municipale et gestion des crises
+- La banque municipale permet d'emprunter par tranches de 5 000 F, dans la limite d'un plafond qui dépend de la population.
+- La dette entraîne des intérêts de 2 % par mois. Le maire peut rembourser par tranches de 1 000 F depuis le menu.
+- Des crises aléatoires peuvent survenir : orages, crues saisonnières, épisodes sanitaires et canicules. Leur coût dépend de la taille de la ville et de ses services de prévention et de santé.
+- Une crise affecte temporairement le bonheur des habitants. Le rapport municipal indique si la ville est en période de rétablissement.
