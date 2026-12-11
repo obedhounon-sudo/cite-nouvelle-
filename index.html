@@ -169,6 +169,9 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
           <button class="btn alt" id="mView">Vue 3D : activée</button>
           <button class="btn alt" id="mCycle">Jour et nuit : activé</button>
           <button class="btn alt" id="mHelp">Comment jouer</button>
+          <button class="btn alt" id="mExport">Exporter ma sauvegarde</button>
+          <button class="btn alt" id="mImport">Importer une sauvegarde</button>
+          <input id="saveFile" type="file" accept="application/json,.json" hidden>
           <button class="btn alt" id="mNew">Nouvelle ville</button>
           <button class="btn" id="mClose">Reprendre</button>
         </div>
@@ -1187,12 +1190,36 @@ $('#cYes').onclick=()=>{$('#confirmNew').hidden=true;generate();cars.length=0;an
 $('#helpOk').onclick=()=>{$('#help').hidden=true};
 
 /* ---------- Sauvegarde ---------- */
-function save(){try{localStorage.setItem(KEY,JSON.stringify({tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({version:2,tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S}))}catch(e){toast('Sauvegarde impossible : espace de stockage insuffisant.',3500)}}
+function validSave(s){
+  if(!s||!Array.isArray(s.tile)||s.tile.length!==NN||!Array.isArray(s.lvl)||s.lvl.length!==NN||!Array.isArray(s.vari)||s.vari.length!==NN||!Array.isArray(s.water)||s.water.length!==NN||!s.S||typeof s.S!=='object')return false;
+  return [s.tile,s.lvl,s.vari,s.water].every(a=>a.every(v=>Number.isFinite(Number(v))))&&Number.isFinite(Number(s.S.money))&&Number.isFinite(Number(s.S.month));
+}
+function applySave(s){
+  tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);
+  undoStack.length=0;cars.length=0;fireFx.clear();info=-1;$('#info').hidden=true;
+  analyze();hud();save();
+}
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||!s.tile||s.tile.length!==NN)return false;
-    tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);return true}
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(!validSave(s))return false;applySave(s);return true}
   catch(e){return false}
 }
+function exportSave(){
+  const data={...{version:2,exportedAt:new Date().toISOString()},tile:Array.from(tile),lvl:Array.from(lvl),vari:Array.from(vari),water:Array.from(water),S};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='cite-nouvelle-sauvegarde.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Sauvegarde exportée. Garde le fichier en lieu sûr.',3500);
+}
+function importSave(file){
+  if(!file)return;
+  const reader=new FileReader();reader.onload=()=>{
+    try{const data=JSON.parse(reader.result);if(!validSave(data)){toast('Fichier invalide ou incompatible.',3500);return}applySave(data);center();toast('Sauvegarde importée avec succès !',3500);$('#menuModal').hidden=true}
+    catch(e){toast('Impossible de lire ce fichier de sauvegarde.',3500)}
+  };reader.onerror=()=>toast('Erreur pendant la lecture du fichier.',3500);reader.readAsText(file);
+}
+$('#mExport').onclick=exportSave;
+$('#mImport').onclick=()=>$('#saveFile').click();
+$('#saveFile').onchange=e=>{importSave(e.target.files&&e.target.files[0]);e.target.value=''};
 
 /* ---------- Vue 3D (WebGL) ---------- */
 const glc=$('#gl');
