@@ -1527,17 +1527,32 @@ async function passwordDigest(password,salt){
   return 'local-fallback:'+h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0');
 }
 function accountMessage(msg,bad=false){const el=$('#accountMessage');el.textContent=msg;el.style.color=bad?'var(--bad)':'var(--muted)'}
+function makeAccountSalt(){
+  const salt=new Uint8Array(16);
+  try{
+    if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+      window.crypto.getRandomValues(salt);return salt;
+    }
+  }catch(_){}
+  for(let i=0;i<salt.length;i++)salt[i]=Math.floor(Math.random()*256);
+  return salt;
+}
 async function authenticate(create){
   const name=$('#accountName').value.trim(),password=$('#accountPassword').value;
   if(!/^[a-zA-Z0-9_]{3,18}$/.test(name)){accountMessage('Identifiant : 3 à 18 lettres, chiffres ou _ .',true);return}
   if(password.length<8){accountMessage('Choisis un mot de passe de 8 caractères minimum.',true);return}
   const profiles=readProfiles(),key=name.toLowerCase();
+  const loginButton=$('#accountLogin'),registerButton=$('#accountRegister');
+  loginButton.disabled=true;registerButton.disabled=true;
+  accountMessage(create?'Création du profil…':'Vérification du profil…');
+  let profileSaved=false;
   try{
     if(create){
-      if(profiles[key]){accountMessage('Cet identifiant existe déjà sur cet appareil.',true);return}
-      const salt=crypto.getRandomValues(new Uint8Array(16)),hash=await passwordDigest(password,salt);
+      if(profiles[key]){accountMessage('Cet identifiant existe déjà sur cet appareil. Utilise Connexion.',true);return}
+      const salt=makeAccountSalt(),hash=await passwordDigest(password,salt);
       profiles[key]={name,salt:Array.from(salt),hash,createdAt:new Date().toISOString()};
       localStorage.setItem(PROFILE_KEY,JSON.stringify(profiles));
+      profileSaved=true;
     }else{
       const profile=profiles[key];
       if(!profile){accountMessage('Profil introuvable sur cet appareil. Crée d’abord ce profil.',true);return}
@@ -1546,7 +1561,7 @@ async function authenticate(create){
     }
     activeAccount=key;KEY=accountKey(key);
     const legacy=localStorage.getItem('cite-nouvelle-v1');
-    let had=load();
+    const had=load();
     if(!had){
       let migrated=false;
       if(!localStorage.getItem(KEY)&&legacy){
@@ -1554,10 +1569,26 @@ async function authenticate(create){
       }
       if(!migrated){generate();$('#help').hidden=false}
     }
-    analyze();center();hud();gameReady=true;unityAdsInit();
+    analyze();center();hud();gameReady=true;
     $('#activeAccountLabel').textContent=profiles[key].name;
     $('#accountGate').hidden=true;$('#accountPassword').value='';
-  }catch(e){accountMessage(e.message||'Impossible de vérifier ce profil.',true)}
+    try{unityAdsInit()}catch(adError){console.warn('Unity Ads init:',adError)}
+    accountMessage('Profil prêt.',false);
+  }catch(e){
+    if(profileSaved){
+      // Le profil est déjà enregistré : ne pas laisser croire que l'inscription a échoué.
+      try{
+        activeAccount=key;KEY=accountKey(key);gameReady=true;
+        $('#activeAccountLabel').textContent=profiles[key].name;
+        $('#accountGate').hidden=true;$('#accountPassword').value='';
+      }catch(_){}
+      console.error('Après création du profil:',e);
+    }else{
+      accountMessage((e&&e.message)||'Impossible de créer ou vérifier ce profil.',true);
+    }
+  }finally{
+    loginButton.disabled=false;registerButton.disabled=false;
+  }
 }
 $('#accountLogin').onclick=()=>authenticate(false);
 $('#accountRegister').onclick=()=>authenticate(true);
