@@ -71,3 +71,11 @@ La mairie peut choisir une orientation équilibrée, écologique, commerciale ou
 - La dette entraîne des intérêts de 2 % par mois. Le maire peut rembourser par tranches de 1 000 F depuis le menu.
 - Des crises aléatoires peuvent survenir : orages, crues saisonnières, épisodes sanitaires et canicules. Leur coût dépend de la taille de la ville et de ses services de prévention et de santé.
 - Une crise affecte temporairement le bonheur des habitants. Le rapport municipal indique si la ville est en période de rétablissement.
+
+### Progression et trophées
+- Neuf trophées permanents récompensent les étapes importantes : croissance démographique, espaces verts, services essentiels, bonheur, finances et énergie solaire.
+- Chaque trophée est attribué une seule fois et verse automatiquement une récompense. La progression est sauvegardée et affichée dans le menu ainsi que dans le rapport municipal.
+
+### Quartiers et statistiques locales
+- Le rapport municipal découpe automatiquement la carte en quatre quartiers : nord-ouest, nord-est, sud-ouest et sud-est.
+- Chaque quartier présente sa population, ses emplois, son bonheur moyen et le nombre de zones bâties. Ces indicateurs aident à repérer les secteurs qui progressent moins vite.
