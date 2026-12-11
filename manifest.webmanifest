@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Cité Nouvelle",
+  "short_name": "Cité Nouvelle",
+  "description": "Construis et développe ta propre ville.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#081b2b",
+  "theme_color": "#081b2b",
+  "icons": [{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
