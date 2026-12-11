@@ -79,3 +79,10 @@ La mairie peut choisir une orientation équilibrée, écologique, commerciale ou
 ### Quartiers et statistiques locales
 - Le rapport municipal découpe automatiquement la carte en quatre quartiers : nord-ouest, nord-est, sud-ouest et sud-est.
 - Chaque quartier présente sa population, ses emplois, son bonheur moyen et le nombre de zones bâties. Ces indicateurs aident à repérer les secteurs qui progressent moins vite.
+
+
+## Comptes et connexion
+- Création d'un profil et connexion avec identifiant et mot de passe.
+- Les mots de passe sont dérivés avec PBKDF2-SHA-256 et un sel unique ; ils ne sont pas enregistrés en clair.
+- Chaque profil possède sa propre sauvegarde locale et peut se déconnecter depuis le menu.
+- **Limite :** le jeu reste une application statique sans serveur. Les profils restent sur le navigateur et l'appareil utilisés ; la connexion depuis un autre téléphone et la synchronisation en ligne nécessiteront un service d'authentification et une base de données hébergés.
