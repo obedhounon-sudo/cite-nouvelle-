@@ -54,3 +54,8 @@ Cité Nouvelle intègre désormais un indicateur de bonheur calculé à partir d
 Le bonheur moyen des habitants est visible dans le tableau de bord et le rapport municipal. Il influence aussi les possibilités de développement des zones résidentielles. Un nouveau calque permet de repérer les secteurs où les habitants sont satisfaits ou mécontents (vert, jaune, rouge).
 
 Cette évolution s'inspire des principes généraux des jeux de simulation urbaine : les infrastructures, les services, l'économie et la qualité de vie doivent fonctionner ensemble.
+
+### Circulation et embouteillages
+- Le jeu estime la pression de circulation autour des routes à partir des zones résidentielles, commerciales et industrielles voisines.
+- Le calque « Circulation » colore les routes selon leur niveau de fréquentation : vert, jaune ou rouge.
+- Les routes très fréquentées diminuent le bonheur des habitants proches, ce qui rend l'organisation des quartiers et du réseau routier plus importante.
