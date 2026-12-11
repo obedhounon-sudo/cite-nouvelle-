@@ -1,25 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10283b"/><stop offset="1" stop-color="#176b70"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe58a"/><stop offset="1" stop-color="#f5a623"/></linearGradient>
- <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dce8e7"/><stop offset="1" stop-color="#8ba8aa"/></linearGradient>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#081b2b"/><stop offset=".55" stop-color="#123e50"/><stop offset="1" stop-color="#087b78"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#f9d979" stop-opacity=".34"/><stop offset="1" stop-color="#f9d979" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0a8"/><stop offset="1" stop-color="#e9a832"/></linearGradient>
+ <linearGradient id="tower" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fbf5"/><stop offset="1" stop-color="#a9c9c5"/></linearGradient>
+ <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d8e6df"/><stop offset="1" stop-color="#78999b"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8be0a1"/><stop offset="1" stop-color="#258b78"/></linearGradient>
+ <clipPath id="round"><rect width="1024" height="1024" rx="224"/></clipPath>
 </defs>
-<rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
-<circle cx="760" cy="250" r="112" fill="url(#gold)"/>
-<path d="M0 710 L210 590 L390 700 L580 540 L820 690 L1024 570 V1024 H0Z" fill="#164b52"/>
-<g fill="#eaf4ed">
- <path d="M145 670V430h150v240z"/><path d="M325 670V320h175v350z"/><path d="M535 670V405h140v265z"/><path d="M710 670V475h170v195z"/>
-</g>
-<g fill="#f3b94e">
- <path d="M175 470h28v42h-28zm55 0h28v42h-28zm-55 75h28v42h-28zm55 0h28v42h-28z"/>
- <path d="M365 365h34v48h-34zm62 0h34v48h-34zm-62 78h34v48h-34zm62 0h34v48h-34zm-62 78h34v48h-34zm62 0h34v48h-34z"/>
- <path d="M565 445h28v44h-28zm52 0h28v44h-28zm-52 74h28v44h-28zm52 0h28v44h-28z"/>
- <path d="M750 510h32v44h-32zm58 0h32v44h-32z"/>
-</g>
-<path d="M0 820 L370 700 L520 760 L1024 610 V1024 H0Z" fill="#17333d"/>
-<path d="M390 1024 L505 1024 L690 700 L620 680Z" fill="url(#road)"/>
-<path d="M476 1024h18l157-296-17-8z" fill="#f9d46b"/>
-<path d="M0 900 L260 820 L300 846 L0 944Z" fill="#6fc58c"/>
-<path d="M760 825l264-82v90l-264 80z" fill="#6fc58c"/>
-<text x="512" y="955" text-anchor="middle" font-family="Arial,sans-serif" font-size="62" font-weight="800" letter-spacing="7" fill="#fff">CITÉ</text>
-</svg>
+<g clip-path="url(#round)">
+ <rect width="1024" height="1024" fill="url(#bg)"/>
+ <circle cx="750" cy="245" r="280" fill="url(#glow)"/>
+ <circle cx="750" cy="245" r="112" fill="url(#gold)"/>
+ <circle cx="750" cy="245" r="145" fill="none" stroke="#ffe8a0" stroke-opacity=".28" stroke-width="5"/>
+ <path d="M0 690 180 570 330 660 520 500 690 625 850 510 1024 610V1024H0Z" fill="#0b3543" opacity=".9"/>
+ <path d="M0 790 210 660 390 760 590 605 790 730 1024 610V1024H0Z" fill="#0d4650"/>
+ <g fill="url(#tower)" stroke="#e8f7ee" stroke-opacity=".25" stroke-width="5">
+  <path d="M112 690V470l104-58 105 58v220Z"/><path d="M300 690V350l132-72 132 72v340Z"/>
+  <path d="M550 690V430l105-58 105 58v260Z"/><path d="M738 690V500l92-50 92 50v190Z"/>
+ </g>
+ <g fill="#e9ae42">
+  <path d="M145 490h30v42h-30zm58-33h30v42h-30zm-58 105h30v42h-30zm58-33h30v42h-30zm-58 105h30v42h-30zm58-33h30v42h-30z"/>
+  <path d="M337 365h34v46h-34zm68-37h34v46h-34zm-68 105h34v46h-34zm68-37h34v46h-34zm-68 105h34v46h-34zm68-37h34v46h-34zm-68 105h34v46h-34zm68-37h34v46h-34z"/>
+  <path d="M580 456h30v42h-30zm56-31h30v42h-30zm-56 102h30v42h-30zm56-31h30v42h-30zm-56 102h30v42h-30z"/>
+  <path d="M765 520h27v38h-27zm53-29h27v38h-27zm-53 90h27v38h-27z"/>
+ </g>
+ <path d="M45 755 174 681l133 76-130 76Z" fill="url(#green)"/>
+ <g fill="#b4efad"><circle cx="155" cy="746" r="23"/><circle cx="205" cy="766" r="17"/><circle cx="112" cy="777" r="15"/></g>
+ <path d="M360 1024 490 1024 735 700 654 664Z" fill="#071d2b" opacity=".5"/>
+ <path d="M395 1024 520 1024 730 710 655 680Z" fill="url(#road)"/>
+ <path d="M454 1024h20l213-318-18-9Z" fill="#f7d46c"/>
+ <path d="M0 910 270 805l56 29L0 958Z" fill="#77d49a"/><path d="M790 820 1024 735v78l-234 86Z" fill="#4cae86"/>
+ <path d="M80 875 350 770M675 920 965 815" fill="none" stroke="#d7e7dd" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/>
+ <g fill="#fff4c8"><circle cx="510" cy="890" r="8"/><circle cx="545" cy="835" r="7"/><circle cx="580" cy="782" r="6"/></g>
+ <path d="M512 92c-232 0-420 188-420 420M512 92c232 0 420 188 420 420" fill="none" stroke="#8ed7c2" stroke-opacity=".22" stroke-width="9" stroke-linecap="round"/>
+ <text x="512" y="965" text-anchor="middle" font-family="Arial,sans-serif" font-size="58" font-weight="900" letter-spacing="9" fill="#f8fbf4">CITÉ NOUVELLE</text>
+</g></svg>
