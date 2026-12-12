@@ -291,6 +291,7 @@ let gameReady=false;
 
 let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), water=new Uint8Array(NN);
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN), traffic=new Float32Array(NN);
+const rnd=n=>Math.floor(Math.random()*n);
 const SERVICE_DEFAULTS={waterSvc:0,wasteSvc:0,healthSvc:0,transitSvc:0};
 let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',debt:0,crisisUntil:0,crisisPenalty:0,...SERVICE_DEFAULTS};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
@@ -379,7 +380,6 @@ const COST={[ROAD]:10,[RZ]:50,[CZ]:50,[IZ]:50,[PLANT]:3000,[PARK]:80,[SOLAR]:120
 const NAMES={[E]:'Terrain libre',[TREE]:'Forêt',[ROAD]:'Route',[RZ]:'Zone résidentielle',[CZ]:'Zone commerciale',[IZ]:'Zone industrielle',[PLANT]:'Centrale électrique',[PARK]:'Parc',[SOLAR]:'Centrale solaire',[POLICE]:'Commissariat',[FIRE]:'Caserne de pompiers',[SCHOOL]:'École'};
 
 /* ---------- Terrain ---------- */
-const rnd=n=>Math.floor(Math.random()*n);
 function generate(){
   tile.fill(0);lvl.fill(0);water.fill(0);
   let x=Math.floor(N*.62+Math.random()*N*.15);
