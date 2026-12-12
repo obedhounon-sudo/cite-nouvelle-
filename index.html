@@ -35,6 +35,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 header{background:var(--ui);border-bottom:1px solid var(--line);padding-block:8px 6px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px}
 .row{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-ico{width:26px;height:26px;border-radius:7px;vertical-align:middle;margin-right:7px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.gate-ico{display:block;width:84px;height:84px;border-radius:20px;margin:0 auto 10px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .brand{font-family:var(--fd);font-size:15px;letter-spacing:.02em;color:var(--accent);white-space:nowrap}
 .cityname{font-size:10px;font-weight:700;color:var(--muted);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:7px}
 .rank{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:var(--ui3);color:var(--text);padding:3px 7px;border-radius:4px;white-space:nowrap}
@@ -109,6 +111,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
 <div id="app">
   <div class="modal" id="accountGate">
     <div class="card">
+      <img class="gate-ico" src="./assets/icon.svg" alt="" width="84" height="84">
       <h2>Cité Nouvelle</h2>
       <p id="accountIntro">Crée un compte ou connecte-toi pour sauvegarder ta ville en ligne et la retrouver sur tes appareils.</p>
       <div class="servicePanel">
@@ -127,7 +130,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
   </div>
   <header>
     <div class="row">
-      <span class="brand">CITÉ NOUVELLE</span><span class="cityname" id="cityName">Ma ville</span>
+      <span class="brand"><img class="brand-ico" src="./assets/icon.svg" alt="" width="26" height="26">CITÉ NOUVELLE</span><span class="cityname" id="cityName">Ma ville</span>
       <span class="rank" id="rank">Campement</span>
       <span class="spacer"></span>
       <div class="seg" id="speed">
