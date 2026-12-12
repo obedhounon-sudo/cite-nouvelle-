@@ -200,6 +200,7 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
           <button class="btn alt" id="mSound">Son : activé</button>
           <button class="btn alt" id="mView">Vue 3D : activée</button>
           <button class="btn alt" id="mCycle">Jour et nuit : activé</button>
+          <button class="btn alt" id="mUpdate">Vérifier les mises à jour</button>
           <button class="btn alt" id="mHelp">Comment jouer</button>
           <button class="btn alt" id="mReport">Rapport de la ville</button>
           <div class="servicePanel"><b>Services municipaux et stratégie</b><small>Chaque niveau améliore la ville et augmente les dépenses mensuelles.</small>
@@ -241,6 +242,17 @@ select.btn{appearance:none;-webkit-appearance:none;border:0;text-align:center;te
       </div>
     </div>
 
+    <div class="modal" id="updateModal" hidden style="z-index:9">
+      <div class="card">
+        <h2>Mise à jour disponible</h2>
+        <p id="updText">Une nouvelle version de Cité Nouvelle est disponible.</p>
+        <p id="updNotes" style="color:var(--muted);font-size:13px"></p>
+        <div class="btns">
+          <button class="btn alt" id="updLater">Plus tard</button>
+          <button class="btn" id="updNow">Mettre à jour</button>
+        </div>
+      </div>
+    </div>
     <div class="modal" id="confirmNew" hidden>
       <div class="card">
         <h2>Raser la ville ?</h2>
@@ -1660,6 +1672,50 @@ $('#mLogout').onclick=async()=>{
   authUser=null;$('#accountGate').hidden=false;$('#accountName').value='';$('#accountEmail').value='';$('#accountPassword').value='';
   accountMessage('Déconnecté. La sauvegarde cloud reste associée à ton compte.');
 };
+
+/* ---------- Mises à jour automatiques ---------- */
+const APP_BUILD=1000; // remplacé automatiquement par GitHub Actions à chaque déploiement
+const APP_VERSION_URL='https://obedhounon-sudo.github.io/cite-nouvelle-/version.json';
+let updateInfo=null,updateTimer=null;
+async function checkUpdate(manual){
+  if(!manual&&!gameReady){setTimeout(()=>checkUpdate(false),8000);return false}
+  try{
+    const r=await fetch(APP_VERSION_URL+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const v=await r.json();
+    const nb=Number(v&&v.build);
+    if(!Number.isFinite(nb))throw new Error('version.json invalide');
+    if(nb<=APP_BUILD){if(manual)toast('Ton jeu est à jour'+(v.version?' (version '+v.version+')':'')+'.',3000);return false}
+    if(!manual){
+      let skip=0,at=0;try{skip=Number(localStorage.getItem('cite-update-skip')||0);at=Number(localStorage.getItem('cite-update-skip-at')||0)}catch(_){}
+      if(skip>=nb&&Date.now()-at<864e5)return false;
+    }
+    updateInfo=v;
+    $('#updText').textContent='La version '+(v.version||nb)+' de Cité Nouvelle est disponible. Ta progression est sauvegardée avant la mise à jour.';
+    $('#updNotes').textContent=v.notes||'';
+    $('#updateModal').hidden=false;
+    return true;
+  }catch(e){
+    console.warn('Vérification de mise à jour:',e);
+    if(manual)toast('Impossible de vérifier les mises à jour. Vérifie ta connexion.',3500);
+    return false;
+  }
+}
+$('#updLater').onclick=()=>{
+  $('#updateModal').hidden=true;
+  try{localStorage.setItem('cite-update-skip',String(updateInfo&&updateInfo.build||0));localStorage.setItem('cite-update-skip-at',String(Date.now()))}catch(_){}
+};
+$('#updNow').onclick=()=>{
+  try{save()}catch(_){}
+  $('#updateModal').hidden=true;
+  const v=updateInfo||{},home='obedhounon-sudo.github.io';
+  if(location.hostname===home){location.replace(location.pathname+'?v='+encodeURIComponent(v.build||Date.now()))}
+  else{window.open(v.downloadUrl||v.url||'https://'+home+'/cite-nouvelle-/','_blank')}
+};
+$('#mUpdate').onclick=()=>{$('#menuModal').hidden=true;checkUpdate(true)};
+setTimeout(()=>checkUpdate(false),6000);
+updateTimer=setInterval(()=>checkUpdate(false),30*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
 
 /* ---------- Sauvegarde ---------- */
 function save(){const data=currentSaveData();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Sauvegarde impossible : espace de stockage insuffisant.',3500)}saveCloudSoon()}

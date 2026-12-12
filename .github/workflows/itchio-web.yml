@@ -15,6 +15,11 @@ jobs:
       - name: Checkout game
         uses: actions/checkout@v4
 
+      - name: Numéro de version automatique
+        run: |
+          B=$((1000 + ${{ github.run_number }}))
+          sed -i "s/const APP_BUILD=[0-9]*;/const APP_BUILD=$B;/" index.html
+
       - name: Prepare itch.io web folder
         run: |
           mkdir -p itch-web/assets

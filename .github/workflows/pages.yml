@@ -18,6 +18,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Numéro de version automatique
+        run: |
+          B=$((1000 + ${{ github.run_number }}))
+          sed -i "s/const APP_BUILD=[0-9]*;/const APP_BUILD=$B;/" index.html
+          jq --argjson b "$B" '.build=$b' version.json > version.tmp && mv version.tmp version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
