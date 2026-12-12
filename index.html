@@ -333,7 +333,7 @@ let tile=new Uint8Array(NN), lvl=new Uint8Array(NN), vari=new Uint8Array(NN), wa
 let powered=new Uint8Array(NN), access=new Uint8Array(NN), poll=new Float32Array(NN), value=new Float32Array(NN), mood=new Float32Array(NN), traffic=new Float32Array(NN);
 const rnd=n=>Math.floor(Math.random()*n);
 const SERVICE_DEFAULTS={waterSvc:0,wasteSvc:0,healthSvc:0,transitSvc:0};
-let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',debt:0,crisisUntil:0,crisisPenalty:0,...SERVICE_DEFAULTS};
+let S={money:20000,month:0,tax:9,speed:1,dR:.5,dC:.35,dI:.55,pop:0,jc:0,ji:0,inc:0,exp:0,rank:0,goal:0,cityName:'Ma ville',nextEventMonth:5+rnd(5),lastEvent:'Aucun événement pour le moment',policy:'balanced',debt:0,crisisUntil:0,crisisPenalty:0,site:{},...SERVICE_DEFAULTS};
 let tool='road', overlay=0, paint=true, hover=-1, info=-1, roadCount=0;
 let cop=new Float32Array(NN),fir=new Float32Array(NN),sch=new Float32Array(NN),cnt=new Uint16Array(16);
 const fireFx=new Map();
@@ -417,10 +417,13 @@ const TOOLS=[
  {id:'bull',n:'Démolir',c:5,svg:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff6b5e" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'},
 ];
 const COST={[ROAD]:10,[RZ]:50,[CZ]:50,[IZ]:50,[PLANT]:3000,[PARK]:80,[SOLAR]:1200,[POLICE]:700,[FIRE]:700,[SCHOOL]:600};
+const BUILD_MONTHS={[PLANT]:3,[SOLAR]:2,[POLICE]:2,[FIRE]:2,[SCHOOL]:3};
+const underSite=i=>!!(S.site&&S.site[i]>0);
 const NAMES={[E]:'Terrain libre',[TREE]:'Forêt',[ROAD]:'Route',[RZ]:'Zone résidentielle',[CZ]:'Zone commerciale',[IZ]:'Zone industrielle',[PLANT]:'Centrale électrique',[PARK]:'Parc',[SOLAR]:'Centrale solaire',[POLICE]:'Commissariat',[FIRE]:'Caserne de pompiers',[SCHOOL]:'École'};
 
 /* ---------- Terrain ---------- */
 function generate(){
+  S.site={};
   tile.fill(0);lvl.fill(0);water.fill(0);
   let x=Math.floor(N*.62+Math.random()*N*.15);
   for(let y=0;y<N;y++){
@@ -466,7 +469,7 @@ function analyze(){
       }
     }
     if(t===IZ&&lvl[i])spread(poll,x,y,lvl[i]*10,4);
-    if(t===PLANT)spread(poll,x,y,34,5);
+    if(t===PLANT&&!underSite(i))spread(poll,x,y,34,5);
     if(t===PARK)spread(value,x,y,18,4);
     if(t===TREE){spread(value,x,y,2,1);poll[i]-=3}
     if(water[i]&&t!==ROAD)spread(value,x,y,5,2);
@@ -474,7 +477,7 @@ function analyze(){
   for(let i=0;i<NN;i++){if(poll[i]<0)poll[i]=0;value[i]-=poll[i]*.7}
   // électricité : propagation depuis les centrales à travers tout ce qui est construit
   let cap=0;const q=[];
-  for(let i=0;i<NN;i++){const tt=tile[i];if(tt===PLANT||tt===SOLAR){cap+=tt===PLANT?PLANT_CAP:SOLAR_CAP;powered[i]=1;q.push(i)}}
+  for(let i=0;i<NN;i++){const tt=tile[i];if((tt===PLANT||tt===SOLAR)&&!underSite(i)){cap+=tt===PLANT?PLANT_CAP:SOLAR_CAP;powered[i]=1;q.push(i)}}
   let used=q.length,h=0;
   while(h<q.length&&used<cap){
     const i=q[h++],x=i%N,y=(i/N)|0;
@@ -487,7 +490,7 @@ function analyze(){
   cop.fill(0);fir.fill(0);sch.fill(0);cnt.fill(0);
   for(let i=0;i<NN;i++){
     const t=tile[i];cnt[t]++;
-    if((t===POLICE||t===FIRE||t===SCHOOL)&&powered[i]&&access[i])spread(t===POLICE?cop:t===FIRE?fir:sch,i%N,(i/N)|0,1.6,t===SCHOOL?8:7);
+    if((t===POLICE||t===FIRE||t===SCHOOL)&&!underSite(i)&&powered[i]&&access[i])spread(t===POLICE?cop:t===FIRE?fir:sch,i%N,(i/N)|0,1.6,t===SCHOOL?8:7);
   }
   let pop=0,jc=0,ji=0;
   for(let i=0;i<NN;i++){const t=tile[i];if(t===RZ)pop+=POP[lvl[i]];else if(t===CZ)jc+=JC[lvl[i]];else if(t===IZ)ji+=JI[lvl[i]]}
@@ -581,6 +584,8 @@ function step(){
   S.exp+=interest;
   S.money+=S.inc-S.exp;
   S.month++;
+  if(S.site){const done=[];for(const k of Object.keys(S.site)){const i=+k;if(!BUILD_MONTHS[tile[i]]){delete S.site[k];continue}S.site[k]--;if(S.site[k]<=0){delete S.site[k];done.push(i)}}
+    if(done.length){analyze();toast(done.length>1?done.length+' chantiers terminés.':NAMES[tile[done[0]]]+' : construction terminée !',3200);sfx('build')}}
   if(!Number.isFinite(S.nextEventMonth))S.nextEventMonth=S.month+5+rnd(5);
   if(S.month>=S.nextEventMonth){
     const events=[
@@ -636,8 +641,11 @@ function buildCost(i,id){
   return COST[nt]+(t===TREE?5:0)+(water[i]?50:0);
 }
 function place(i,id){
+  if(!S.site)S.site={};
+  delete S.site[i];
   if(id==='bull'){tile[i]=E;lvl[i]=0;return}
   tile[i]=TOOLS.find(o=>o.id===id).t;lvl[i]=0;vari[i]=rnd(4);
+  if(BUILD_MONTHS[tile[i]])S.site[i]=BUILD_MONTHS[tile[i]];
 }
 function planTiles(a,b,id){
   const ax=a%N,ay=(a/N)|0,bx=b%N,by=(b/N)|0,out=[];
@@ -661,17 +669,18 @@ function commitPlan(list,id){
     if(c===-2)continue;
     if(c<0){if(list.length===1){toast(ERR[c]);sfx('bad')}continue}
     if(S.money-spent<c){broke=true;if(list.length===1){toast('Pas assez d’argent ('+mny(c)+').');sfx('bad')}break}
-    spent+=c;ch.push({i,t:tile[i],l:lvl[i],v:vari[i]});place(i,id);n++;
+    spent+=c;ch.push({i,t:tile[i],l:lvl[i],v:vari[i],s:(S.site&&S.site[i])||0});place(i,id);n++;
   }
   if(n){
     S.money-=spent;undoStack.push({ch,spent});if(undoStack.length>20)undoStack.shift();
     analyze();hud();if(info>=0)showInfo();sfx('build');checkGoal();checkAchievements();
+    if(list.length===1&&S.site&&S.site[list[0]]>0)toast('Chantier lancé : '+S.site[list[0]]+' mois. Touche le bâtiment pour le terminer avec une pub.',3600);
     if(list.length>1)toast(n+' case'+(n>1?'s':'')+' · '+mny(spent)+(broke?' · fonds épuisés':''));
   } else if(list.length>1){toast(broke?'Fonds insuffisants.':'Rien à construire ici.')}
 }
 function undo(){
   const u=undoStack.pop();if(!u){toast('Rien à annuler.');return}
-  for(const c of u.ch){tile[c.i]=c.t;lvl[c.i]=c.l;vari[c.i]=c.v}
+  for(const c of u.ch){tile[c.i]=c.t;lvl[c.i]=c.l;vari[c.i]=c.v;if(S.site){if(c.s>0)S.site[c.i]=c.s;else delete S.site[c.i]}}
   S.money+=u.spent;analyze();hud();if(info>=0)showInfo();toast('Annulé.');sfx('undo');
 }
 
@@ -736,15 +745,20 @@ function showInfo(){
   if(isZone(t)){rows.push(['Police',cop[i]>.05?'Oui':'Non']);rows.push(['Pompiers',fir[i]>.05?'Oui':'Non']);rows.push(['École',sch[i]>.05?'Oui':'Non'])}
   rows.push(['Pollution',Math.round(poll[i])]);
   rows.push(['Valeur du terrain',Math.round(clamp(value[i],0,99))]);
+  if(underSite(i))rows.unshift(['Chantier',S.site[i]+' mois restant'+(S.site[i]>1?'s':'')]);
   rows.push(['Position',x+' · '+y]);
   const upgrade=isZone(t)&&lvl[i]<3;
   const cost=upgrade?[0,250,700,1600][lvl[i]+1]:0;
   const ready=upgrade&&access[i]&&powered[i]&&S.money>=cost;
   const action=upgrade?'<button id="upgradeZone" style="width:100%;margin-top:9px;padding:9px;border:0;border-radius:7px;background:'+(ready?'var(--accent)':'var(--ui3)')+';color:'+(ready?'#2a1f00':'var(--muted)')+';font-weight:700" '+(ready?'':'disabled')+'>Améliorer · '+mny(cost)+'</button>':'';
+  const siteLeft=underSite(i)?S.site[i]:0;
+  const siteBtn=siteLeft?'<button id="skipSite" style="width:100%;margin-top:9px;padding:9px;border:0;border-radius:7px;background:var(--accent);color:#2a1f00;font-weight:700">▶ Terminer maintenant (regarder une pub)</button>':'';
   const hint=upgrade?'<small style="display:block;margin-top:5px;color:var(--muted)">'+(!access[i]?'Route nécessaire':!powered[i]?'Électricité nécessaire':S.money<cost?'Trésorerie insuffisante':'Augmente la capacité du bâtiment')+'</small>':'';
-  el.innerHTML='<button class="x" id="ix" aria-label="Fermer">×</button><h3>'+name+'</h3><dl>'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'+action+hint;
+  el.innerHTML='<button class="x" id="ix" aria-label="Fermer">×</button><h3>'+name+'</h3><dl>'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'+action+hint+siteBtn;
   el.hidden=false;
   $('#ix').onclick=()=>{info=-1;el.hidden=true};
+  const skipBtn=$('#skipSite');
+  if(skipBtn)skipBtn.onclick=()=>skipSite(i);
   const upgradeButton=$('#upgradeZone');
   if(upgradeButton)upgradeButton.onclick=()=>upgradeSelectedZone(i);
 }
@@ -1752,7 +1766,7 @@ function validSave(s){
   return [s.tile,s.lvl,s.vari,s.water].every(a=>a.every(v=>Number.isFinite(Number(v))))&&Number.isFinite(Number(s.S.money))&&Number.isFinite(Number(s.S.month));
 }
 function applySave(s){
-  tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);
+  tile.set(s.tile);lvl.set(s.lvl);vari.set(s.vari);water.set(s.water);Object.assign(S,s.S);S.site=(s.S.site&&typeof s.S.site==='object'&&!Array.isArray(s.S.site))?s.S.site:{};
   for(const [k,v] of Object.entries(SERVICE_DEFAULTS))if(!Number.isFinite(S[k]))S[k]=v;
   if(!['balanced','green','commerce','industry'].includes(S.policy))S.policy='balanced';
   if(!Number.isFinite(S.debt)||S.debt<0)S.debt=0;
@@ -2382,22 +2396,33 @@ function unityAdsInit(){
     .then(()=>{citeUnityReady=true;return true;})
     .catch(()=>false);
 }
+async function showRewardAd(){
+  const p=unityAdsPlugin();
+  if(!p){toast('Les publicités sont disponibles dans la version Android.');return false}
+  if(citeUnityBusy)return false;
+  citeUnityBusy=true;
+  try{
+    const ready=citeUnityReady || await unityAdsInit();
+    if(!ready) throw new Error('Initialisation Unity Ads impossible');
+    const result=await p.showAd({placement:CITE_NOUVELLE_UNITY_ADS.rewardedPlacement});
+    if(result && result.completed)return true;
+    toast('La publicité n’a pas été terminée : aucune récompense attribuée.');
+  }catch(e){toast('Publicité indisponible pour le moment. Réessaie plus tard.');}
+  finally{citeUnityBusy=false}
+  return false;
+}
+async function skipSite(i){
+  if(!underSite(i))return;
+  if(!await showRewardAd())return;
+  if(!underSite(i))return;
+  delete S.site[i];analyze();hud();save();if(info===i)showInfo();sfx('build');toast('Chantier terminé grâce à la pub !');
+}
 const rewardAdButton=$('#watchRewardAd');
 if(rewardAdButton){
   rewardAdButton.onclick=async()=>{
-    const p=unityAdsPlugin();
-    if(!p){toast('Les publicités sont disponibles dans la version Android.');return}
-    if(citeUnityBusy)return;
-    citeUnityBusy=true;rewardAdButton.disabled=true;
-    try{
-      const ready=citeUnityReady || await unityAdsInit();
-      if(!ready) throw new Error('Initialisation Unity Ads impossible');
-      const result=await p.showAd({placement:CITE_NOUVELLE_UNITY_ADS.rewardedPlacement});
-      if(result && result.completed){
-        S.money+=1000;hud();save();toast('Merci ! 1 000 F ajoutés à la trésorerie.');
-      }else toast('La publicité n’a pas été terminée : aucune récompense attribuée.');
-    }catch(e){toast('Publicité indisponible pour le moment. Réessaie plus tard.');}
-    finally{citeUnityBusy=false;rewardAdButton.disabled=false;}
+    rewardAdButton.disabled=true;
+    try{if(await showRewardAd()){S.money+=1000;hud();save();toast('Merci ! 1 000 F ajoutés à la trésorerie.')}}
+    finally{rewardAdButton.disabled=false}
   };
 }
 
